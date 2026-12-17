@@ -8,5 +8,6 @@ using Fp32Kernel = void (*)(const float* a, const float* b, float* c, int n);
 void naive(const float* a, const float* b, float* c, int n);
 void tiled(const float* a, const float* b, float* c, int n);
 void regtile_1d(const float* a, const float* b, float* c, int n);
+void regtile_2d(const float* a, const float* b, float* c, int n);
 
 }  // namespace roboverse::gemm

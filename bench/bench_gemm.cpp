@@ -18,6 +18,7 @@ constexpr Variant kVariants[] = {
     {"naive", gemm::naive},
     {"tiled", gemm::tiled},
     {"regtile_1d", gemm::regtile_1d},
+    {"regtile_2d", gemm::regtile_2d},
 };
 
 std::vector<float> random_matrix(int n, unsigned seed) {
