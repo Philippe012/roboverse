@@ -25,6 +25,7 @@ const std::vector<Entry> kBenchmarks = {
     {"gemm_fp16", bench_gemm_fp16, {1000, 2048, 4096}},
     {"softmax", bench_softmax, {1024, 4096, 32768}},
     {"rmsnorm", bench_rmsnorm, {1024, 4096}},
+    {"gemv_int4", bench_gemv_int4, {4096, 8192}},
 };
 
 void print_usage() {

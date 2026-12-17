@@ -13,5 +13,6 @@ std::vector<Result> bench_vector_add(int n, const TimingOptions& options, const 
 // Row kernels use 2^24 elements split into rows of n columns.
 std::vector<Result> bench_softmax(int n, const TimingOptions& options, const Environment& env);
 std::vector<Result> bench_rmsnorm(int n, const TimingOptions& options, const Environment& env);
+std::vector<Result> bench_gemv_int4(int n, const TimingOptions& options, const Environment& env);
 
 }  // namespace roboverse::bench
