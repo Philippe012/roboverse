@@ -3,6 +3,7 @@
 #include <random>
 
 #include "benchmarks.h"
+#include "compare.h"
 #include "gemm/gemm.h"
 #include "roboverse/cublas.h"
 
@@ -36,15 +37,6 @@ const std::vector<Variant<half>> kFp16Variants = {
     {"tensor_core", gemm::tensor_core},
 };
 
-template <typename Operand>
-std::vector<Operand> random_matrix(int n, unsigned seed) {
-  std::mt19937 rng(seed);
-  std::uniform_real_distribution<float> uniform(-1.0f, 1.0f);
-  std::vector<Operand> matrix(size_t(n) * n);
-  for (Operand& value : matrix) value = Operand(uniform(rng));
-  return matrix;
-}
-
 // cuBLAS is column-major, so swapping A and B yields the row-major product.
 void cublas_gemm(cublasHandle_t handle, const float* a, const float* b, float* c, int n) {
   const float alpha = 1.0f, beta = 0.0f;
@@ -57,16 +49,6 @@ void cublas_gemm(cublasHandle_t handle, const half* a, const half* b, float* c, 
   CUBLAS_CHECK(cublasGemmEx(handle, CUBLAS_OP_N, CUBLAS_OP_N, n, n, n, &alpha, b, CUDA_R_16F, n, a,
                             CUDA_R_16F, n, &beta, c, CUDA_R_32F, n, CUBLAS_COMPUTE_32F,
                             CUBLAS_GEMM_DEFAULT_TENSOR_OP));
-}
-
-double max_abs_difference(const std::vector<float>& x, const std::vector<float>& y) {
-  double worst = 0.0;
-  for (size_t i = 0; i < x.size(); ++i) {
-    const double difference = std::fabs(double(x[i]) - y[i]);
-    if (std::isnan(difference)) return std::numeric_limits<double>::infinity();
-    worst = std::fmax(worst, difference);
-  }
-  return worst;
 }
 
 template <typename Operand>
@@ -90,7 +72,8 @@ double cpu_spot_check(const std::vector<Operand>& a, const std::vector<Operand>&
 
 template <typename Operand>
 std::vector<Result> run_suite(const Suite<Operand>& suite, int n, const TimingOptions& options) {
-  const auto a = random_matrix<Operand>(n, 1), b = random_matrix<Operand>(n, 2);
+  const size_t count = size_t(n) * n;
+  const auto a = random_uniform<Operand>(count, 1), b = random_uniform<Operand>(count, 2);
   const DeviceBuffer<Operand> d_a(a), d_b(b);
   DeviceBuffer<float> d_c(a.size());
   const double flops = 2.0 * n * n * n;
@@ -123,7 +106,7 @@ std::vector<Result> run_suite(const Suite<Operand>& suite, int n, const TimingOp
     d_c.poison();
     const Timing timing = time_launches(
         [&] { variant.launch(d_a.data(), d_b.data(), d_c.data(), n); }, options);
-    const double error = max_abs_difference(d_c.to_host(), reference);
+    const double error = max_abs_error(d_c.to_host(), reference);
     results.push_back(make_result(variant.name, timing, cublas_ms, error));
   }
   results.push_back(

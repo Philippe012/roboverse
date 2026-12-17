@@ -10,13 +10,32 @@ namespace {
 
 using namespace roboverse::bench;
 
-constexpr char kUsage[] =
-    "usage: roboverse_bench [--kernel all|gemm|gemm_fp16|vector_add] [--sizes N,N,...]\n"
-    "                       [--batches N] [--launches N] [--out FILE.json]\n";
+using Benchmark = std::vector<Result> (*)(int, const roboverse::TimingOptions&,
+                                          const Environment&);
+
+struct Entry {
+  const char* name;
+  Benchmark run;
+  std::vector<int> default_sizes;
+};
+
+const std::vector<Entry> kBenchmarks = {
+    {"vector_add", bench_vector_add, {1 << 24}},
+    {"gemm", bench_gemm, {1000, 2048, 4096}},
+    {"gemm_fp16", bench_gemm_fp16, {1000, 2048, 4096}},
+    {"softmax", bench_softmax, {1024, 4096, 32768}},
+    {"rmsnorm", bench_rmsnorm, {1024, 4096}},
+};
+
+void print_usage() {
+  std::fputs("usage: roboverse_bench [--kernel all", stderr);
+  for (const Entry& entry : kBenchmarks) std::fprintf(stderr, "|%s", entry.name);
+  std::fputs("]\n    [--sizes N,N,...] [--batches N] [--launches N] [--out FILE.json]\n", stderr);
+}
 
 struct Options {
   std::string kernel = "all";
-  std::vector<int> sizes = {1000, 2048, 4096};
+  std::vector<int> sizes;
   roboverse::TimingOptions timing;
   std::string out;
 };
@@ -46,12 +65,12 @@ bool parse_options(int argc, char** argv, Options& options) {
       return false;
     }
   }
-  const std::string kernels[] = {"all", "gemm", "gemm_fp16", "vector_add"};
   const bool known_kernel =
-      std::find(std::begin(kernels), std::end(kernels), options.kernel) != std::end(kernels);
-  const bool valid_sizes = !options.sizes.empty() &&
-                           std::all_of(options.sizes.begin(), options.sizes.end(),
-                                       [](int n) { return n > 0; });
+      options.kernel == "all" ||
+      std::any_of(kBenchmarks.begin(), kBenchmarks.end(),
+                  [&](const Entry& entry) { return options.kernel == entry.name; });
+  const bool valid_sizes =
+      std::all_of(options.sizes.begin(), options.sizes.end(), [](int n) { return n > 0; });
   return known_kernel && valid_sizes && options.timing.batches > 0 &&
          options.timing.launches_per_batch > 0;
 }
@@ -61,7 +80,7 @@ bool parse_options(int argc, char** argv, Options& options) {
 int main(int argc, char** argv) {
   Options options;
   if (!parse_options(argc, argv, options)) {
-    std::fputs(kUsage, stderr);
+    print_usage();
     return 2;
   }
 
@@ -72,16 +91,12 @@ int main(int argc, char** argv) {
   }
 
   std::vector<Result> results;
-  const auto append = [&](std::vector<Result> more) {
-    results.insert(results.end(), more.begin(), more.end());
-  };
-  const auto selected = [&](const char* kernel) {
-    return options.kernel == "all" || options.kernel == kernel;
-  };
-  if (selected("vector_add")) append(bench_vector_add(1 << 24, options.timing, env));
-  for (const int n : options.sizes) {
-    if (selected("gemm")) append(bench_gemm(n, options.timing, env));
-    if (selected("gemm_fp16")) append(bench_gemm_fp16(n, options.timing, env));
+  for (const Entry& entry : kBenchmarks) {
+    if (options.kernel != "all" && options.kernel != entry.name) continue;
+    for (const int n : options.sizes.empty() ? entry.default_sizes : options.sizes) {
+      const std::vector<Result> more = entry.run(n, options.timing, env);
+      results.insert(results.end(), more.begin(), more.end());
+    }
   }
 
   print_table(results);
