@@ -1,0 +1,4 @@
+00_check_device
+01_vector_add
+02_gemm
+*.ncu-rep
