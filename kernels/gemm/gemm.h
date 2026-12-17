@@ -11,5 +11,6 @@ void regtile_1d(const float* a, const float* b, float* c, int n);
 void regtile_2d(const float* a, const float* b, float* c, int n);
 void vectorized(const float* a, const float* b, float* c, int n);
 void async(const float* a, const float* b, float* c, int n);
+void warp_tiled(const float* a, const float* b, float* c, int n);
 
 }  // namespace roboverse::gemm
