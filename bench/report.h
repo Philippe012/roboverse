@@ -30,6 +30,7 @@ struct Environment {
   std::string driver;
   std::string cuda;
   double peak_fp32_gflops;
+  double peak_fp16_tensor_gflops;
   double peak_bandwidth_gbs;
   std::optional<double> power_limit_w;
   std::optional<double> default_power_limit_w;

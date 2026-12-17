@@ -68,6 +68,7 @@ Environment query_environment() {
           run_command("nvidia-smi --query-gpu=driver_version --format=csv,noheader 2>/dev/null"),
           std::to_string(runtime / 1000) + "." + std::to_string(runtime % 1000 / 10),
           device.peak_fp32_gflops,
+          device.peak_fp16_tensor_gflops,
           device.peak_bandwidth_gbs,
           query_watts("enforced.power.limit"),
           query_watts("power.default_limit")};
@@ -98,6 +99,7 @@ bool write_json(const std::string& path, const Environment& env,
       << "    \"driver\": " << json_string(env.driver) << ",\n"
       << "    \"cuda\": " << json_string(env.cuda) << ",\n"
       << "    \"peak_fp32_gflops\": " << json_number(env.peak_fp32_gflops) << ",\n"
+      << "    \"peak_fp16_tensor_gflops\": " << json_number(env.peak_fp16_tensor_gflops) << ",\n"
       << "    \"peak_bandwidth_gbs\": " << json_number(env.peak_bandwidth_gbs) << ",\n"
       << "    \"power_limit_w\": " << json_number(env.power_limit_w) << ",\n"
       << "    \"default_power_limit_w\": " << json_number(env.default_power_limit_w) << ",\n"

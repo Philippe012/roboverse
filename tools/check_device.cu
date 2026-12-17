@@ -25,6 +25,7 @@ int main() {
                 p.maxThreadsPerMultiProcessor);
     std::printf("  Peak bandwidth          %.0f GB/s\n", info.peak_bandwidth_gbs);
     std::printf("  Peak FP32               %.0f GFLOP/s\n", info.peak_fp32_gflops);
+    std::printf("  Peak FP16 tensor        %.0f GFLOP/s\n", info.peak_fp16_tensor_gflops);
   }
   return 0;
 }

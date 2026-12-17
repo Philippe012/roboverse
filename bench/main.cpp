@@ -11,7 +11,7 @@ namespace {
 using namespace roboverse::bench;
 
 constexpr char kUsage[] =
-    "usage: roboverse_bench [--kernel all|gemm|vector_add] [--sizes N,N,...]\n"
+    "usage: roboverse_bench [--kernel all|gemm|gemm_fp16|vector_add] [--sizes N,N,...]\n"
     "                       [--batches N] [--launches N] [--out FILE.json]\n";
 
 struct Options {
@@ -46,8 +46,9 @@ bool parse_options(int argc, char** argv, Options& options) {
       return false;
     }
   }
+  const std::string kernels[] = {"all", "gemm", "gemm_fp16", "vector_add"};
   const bool known_kernel =
-      options.kernel == "all" || options.kernel == "gemm" || options.kernel == "vector_add";
+      std::find(std::begin(kernels), std::end(kernels), options.kernel) != std::end(kernels);
   const bool valid_sizes = !options.sizes.empty() &&
                            std::all_of(options.sizes.begin(), options.sizes.end(),
                                        [](int n) { return n > 0; });
@@ -74,9 +75,13 @@ int main(int argc, char** argv) {
   const auto append = [&](std::vector<Result> more) {
     results.insert(results.end(), more.begin(), more.end());
   };
-  if (options.kernel != "gemm") append(bench_vector_add(1 << 24, options.timing, env));
-  if (options.kernel != "vector_add") {
-    for (const int n : options.sizes) append(bench_gemm(n, options.timing, env));
+  const auto selected = [&](const char* kernel) {
+    return options.kernel == "all" || options.kernel == kernel;
+  };
+  if (selected("vector_add")) append(bench_vector_add(1 << 24, options.timing, env));
+  for (const int n : options.sizes) {
+    if (selected("gemm")) append(bench_gemm(n, options.timing, env));
+    if (selected("gemm_fp16")) append(bench_gemm_fp16(n, options.timing, env));
   }
 
   print_table(results);
