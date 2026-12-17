@@ -1,0 +1,35 @@
+{
+  "environment": {
+    "timestamp": "2026-12-17T15:29:05Z",
+    "git_commit": "df205e3",
+    "gpu": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+    "driver": "621.40",
+    "cuda": "13.3",
+    "peak_fp32_gflops": 8678.4,
+    "peak_bandwidth_gbs": 192.032,
+    "power_limit_w": 80,
+    "default_power_limit_w": 80,
+    "power_capped": false
+  },
+  "results": [
+    {"kernel": "vector_add", "variant": "scalar", "size": 16777216, "ms": 1.17023, "min_ms": 1.16157, "max_ms": 1.17182, "throughput": 172.041, "unit": "GB/s", "percent_of_peak": 89.5895, "percent_of_cublas": null, "max_error": 0, "tolerance": 0, "check": "PASS"},
+    {"kernel": "gemm_fp32", "variant": "naive", "size": 1000, "ms": 3.67923, "min_ms": 3.66121, "max_ms": 3.68988, "throughput": 543.592, "unit": "GFLOP/s", "percent_of_peak": 6.26373, "percent_of_cublas": 12.1403, "max_error": 7.24792e-05, "tolerance": 0.000238419, "check": "PASS"},
+    {"kernel": "gemm_fp32", "variant": "tiled", "size": 1000, "ms": 2.78932, "min_ms": 2.77791, "max_ms": 2.79716, "throughput": 717.019, "unit": "GFLOP/s", "percent_of_peak": 8.26212, "percent_of_cublas": 16.0135, "max_error": 7.24792e-05, "tolerance": 0.000238419, "check": "PASS"},
+    {"kernel": "gemm_fp32", "variant": "regtile_1d", "size": 1000, "ms": 1.05656, "min_ms": 1.05348, "max_ms": 1.06186, "throughput": 1892.93, "unit": "GFLOP/s", "percent_of_peak": 21.812, "percent_of_cublas": 42.2756, "max_error": 7.24792e-05, "tolerance": 0.000238419, "check": "PASS"},
+    {"kernel": "gemm_fp32", "variant": "regtile_2d", "size": 1000, "ms": 0.692634, "min_ms": 0.690771, "max_ms": 0.694886, "throughput": 2887.53, "unit": "GFLOP/s", "percent_of_peak": 33.2726, "percent_of_cublas": 64.4885, "max_error": 7.24792e-05, "tolerance": 0.000238419, "check": "PASS"},
+    {"kernel": "gemm_fp32", "variant": "vectorized", "size": 1000, "ms": 0.519373, "min_ms": 0.517286, "max_ms": 0.526336, "throughput": 3850.8, "unit": "GFLOP/s", "percent_of_peak": 44.3722, "percent_of_cublas": 86.0016, "max_error": 7.24792e-05, "tolerance": 0.000238419, "check": "PASS"},
+    {"kernel": "gemm_fp32", "variant": "cublas", "size": 1000, "ms": 0.446669, "min_ms": 0.446022, "max_ms": 0.453978, "throughput": 4477.59, "unit": "GFLOP/s", "percent_of_peak": 51.5947, "percent_of_cublas": 100, "max_error": 1.47473e-05, "tolerance": 0.000238419, "check": "PASS"},
+    {"kernel": "gemm_fp32", "variant": "naive", "size": 2048, "ms": 31.668, "min_ms": 31.4374, "max_ms": 32.4448, "throughput": 542.499, "unit": "GFLOP/s", "percent_of_peak": 6.25114, "percent_of_cublas": 11.0243, "max_error": 0.000152588, "tolerance": 0.000488281, "check": "PASS"},
+    {"kernel": "gemm_fp32", "variant": "tiled", "size": 2048, "ms": 23.6298, "min_ms": 23.4199, "max_ms": 23.7969, "throughput": 727.042, "unit": "GFLOP/s", "percent_of_peak": 8.3776, "percent_of_cublas": 14.7744, "max_error": 0.000152588, "tolerance": 0.000488281, "check": "PASS"},
+    {"kernel": "gemm_fp32", "variant": "regtile_1d", "size": 2048, "ms": 8.81581, "min_ms": 8.80886, "max_ms": 8.85588, "throughput": 1948.76, "unit": "GFLOP/s", "percent_of_peak": 22.4553, "percent_of_cublas": 39.6013, "max_error": 0.000152588, "tolerance": 0.000488281, "check": "PASS"},
+    {"kernel": "gemm_fp32", "variant": "regtile_2d", "size": 2048, "ms": 4.7943, "min_ms": 4.78618, "max_ms": 4.7999, "throughput": 3583.39, "unit": "GFLOP/s", "percent_of_peak": 41.2909, "percent_of_cublas": 72.8192, "max_error": 0.000152588, "tolerance": 0.000488281, "check": "PASS"},
+    {"kernel": "gemm_fp32", "variant": "vectorized", "size": 2048, "ms": 4.12406, "min_ms": 4.06341, "max_ms": 4.14451, "throughput": 4165.77, "unit": "GFLOP/s", "percent_of_peak": 48.0016, "percent_of_cublas": 84.6539, "max_error": 0.000152588, "tolerance": 0.000488281, "check": "PASS"},
+    {"kernel": "gemm_fp32", "variant": "cublas", "size": 2048, "ms": 3.49117, "min_ms": 3.46522, "max_ms": 3.52312, "throughput": 4920.94, "unit": "GFLOP/s", "percent_of_peak": 56.7033, "percent_of_cublas": 100, "max_error": 3.51712e-05, "tolerance": 0.000488281, "check": "PASS"},
+    {"kernel": "gemm_fp32", "variant": "naive", "size": 4096, "ms": 255.543, "min_ms": 255.35, "max_ms": 256.06, "throughput": 537.831, "unit": "GFLOP/s", "percent_of_peak": 6.19735, "percent_of_cublas": 11.3185, "max_error": 0.000347137, "tolerance": 0.000976562, "check": "PASS"},
+    {"kernel": "gemm_fp32", "variant": "tiled", "size": 4096, "ms": 189.928, "min_ms": 189.687, "max_ms": 190.207, "throughput": 723.636, "unit": "GFLOP/s", "percent_of_peak": 8.33836, "percent_of_cublas": 15.2286, "max_error": 0.000347137, "tolerance": 0.000976562, "check": "PASS"},
+    {"kernel": "gemm_fp32", "variant": "regtile_1d", "size": 4096, "ms": 70.2017, "min_ms": 69.3235, "max_ms": 70.6796, "throughput": 1957.77, "unit": "GFLOP/s", "percent_of_peak": 22.5591, "percent_of_cublas": 41.2006, "max_error": 0.000347137, "tolerance": 0.000976562, "check": "PASS"},
+    {"kernel": "gemm_fp32", "variant": "regtile_2d", "size": 4096, "ms": 37.2566, "min_ms": 37.1421, "max_ms": 38.8043, "throughput": 3688.98, "unit": "GFLOP/s", "percent_of_peak": 42.5076, "percent_of_cublas": 77.6332, "max_error": 0.000347137, "tolerance": 0.000976562, "check": "PASS"},
+    {"kernel": "gemm_fp32", "variant": "vectorized", "size": 4096, "ms": 32.2511, "min_ms": 32.166, "max_ms": 33.29, "throughput": 4261.53, "unit": "GFLOP/s", "percent_of_peak": 49.1051, "percent_of_cublas": 89.6823, "max_error": 0.000347137, "tolerance": 0.000976562, "check": "PASS"},
+    {"kernel": "gemm_fp32", "variant": "cublas", "size": 4096, "ms": 28.9235, "min_ms": 28.9032, "max_ms": 31.3752, "throughput": 4751.81, "unit": "GFLOP/s", "percent_of_peak": 54.7544, "percent_of_cublas": 100, "max_error": 3.79798e-05, "tolerance": 0.000976562, "check": "PASS"}
+  ]
+}
