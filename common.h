@@ -1,12 +1,10 @@
-// common.h - small helpers shared by every program in this folder.
 #pragma once
 #include <cstdio>
 #include <cstdlib>
 #include <cuda_runtime.h>
 
-// Every CUDA API call returns a cudaError_t.
-// If you ignore it, bugs hide silently and show up later somewhere else.
-// So wrap every call:   CUDA_CHECK(cudaMalloc(&ptr, bytes));
+// Every CUDA API call returns a cudaError_t. This macro stops the program
+// with a clear message if a call fails.
 #define CUDA_CHECK(call)                                                  \
     do {                                                                  \
         cudaError_t err_ = (call);                                        \
@@ -18,7 +16,4 @@
         }                                                                 \
     } while (0)
 
-// A kernel launch  kernel<<<blocks, threads>>>(...)  returns nothing.
-// Bad launch settings (too many threads, etc.) are only reported here,
-// so call this right after every launch.
 #define CUDA_CHECK_LAUNCH() CUDA_CHECK(cudaGetLastError())

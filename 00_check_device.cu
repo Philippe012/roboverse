@@ -1,19 +1,13 @@
-// 00_check_device.cu
-// Goal: ask the GPU about itself. Every number printed here matters later:
-//   - SM count           -> how many blocks can run at the same time
-//   - shared memory      -> how big your tiles can be (see 02_gemm.cu)
-//   - memory bandwidth   -> the speed limit for memory-bound kernels (01)
-//   - FP32 peak          -> the speed limit for compute-bound kernels (02)
 #include "common.h"
 
 // CUDA cores per SM depends on the architecture (compute capability).
 // Your RTX 3050 Ti is 8.6 (Ampere) -> 128 FP32 cores per SM.
 static int cores_per_sm(int major, int minor) {
-    if (major == 7) return 64;                      // Volta / Turing
-    if (major == 8 && minor == 0) return 64;        // A100
-    if (major == 8) return 128;                     // 8.6 / 8.9 (RTX 30xx / 40xx)
-    if (major == 12) return 128;                    // RTX 50xx
-    return 0;                                       // unknown -> skip FP32 peak
+    if (major == 7) return 64;                   
+    if (major == 8 && minor == 0) return 64;      
+    if (major == 8) return 128;              
+    if (major == 12) return 128;                
+    return 0;                                  
 }
 
 int main() {
