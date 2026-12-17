@@ -1,32 +1,24 @@
-# Makefile - type `make` to build everything, `make run` to build and run.
-# -O3        : full optimization
-# -arch=sm_86: generate code for YOUR GPU (RTX 3050 Ti = compute capability 8.6)
-# -lineinfo  : lets the profiler (ncu) point at the exact source lines
-NVCC  := nvcc
-FLAGS := -O3 -std=c++17 -arch=sm_86 -lineinfo
+NVCC := nvcc
+FLAGS := -O3 -std=c++17 -arch=sm_86 -lineinfo -Iinclude -Ikernels
+KERNELS := $(wildcard kernels/*/*.cu)
+HEADERS := $(wildcard include/roboverse/*.h kernels/*/*.h bench/*.h)
+TARGETS := build/check_device build/vector_add build/roboverse_bench
 
-all: 00_check_device 01_vector_add 02_gemm
+all: $(TARGETS)
 
-00_check_device: 00_check_device.cu common.h
+build/check_device: tools/check_device.cu $(HEADERS) | build
 	$(NVCC) $(FLAGS) $< -o $@
 
-01_vector_add: 01_vector_add.cu common.h
-	$(NVCC) $(FLAGS) $< -o $@
+build/vector_add: tools/vector_add.cu $(KERNELS) $(HEADERS) | build
+	$(NVCC) $(FLAGS) $< kernels/vector_add/vector_add.cu -o $@
 
-02_gemm: 02_gemm.cu common.h
-	$(NVCC) $(FLAGS) $< -o $@ -lcublas
+build/roboverse_bench: $(wildcard bench/*.cpp) $(KERNELS) $(HEADERS) | build
+	$(NVCC) $(FLAGS) $(filter %.cpp %.cu,$^) -o $@ -lcublas
 
-run: all
-	./00_check_device
-	./01_vector_add
-	./02_gemm
-
-# Profile only our two GEMM kernels. "SpeedOfLight" shows how close each one
-# gets to the GPU's peak compute and peak memory throughput.
-profile: 02_gemm
-	ncu --section SpeedOfLight -k regex:gemm_ ./02_gemm 2048 1
+build:
+	mkdir -p $@
 
 clean:
-	rm -f 00_check_device 01_vector_add 02_gemm *.ncu-rep
+	rm -rf build
 
-.PHONY: all run profile clean
+.PHONY: all clean
