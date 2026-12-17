@@ -32,8 +32,8 @@ std::vector<double> softmax_reference(const std::vector<float>& x, int cols) {
   return y;
 }
 
-std::vector<double> rmsnorm_reference(const std::vector<double>& x, const std::vector<float>& weight,
-                                      int cols) {
+std::vector<double> rmsnorm_reference(const std::vector<double>& x,
+                                      const std::vector<float>& weight, int cols) {
   std::vector<double> y(x.size());
   for (size_t row = 0; row < x.size(); row += cols) {
     double squares = 0.0;
@@ -49,8 +49,9 @@ Result bandwidth_result(const char* kernel, const char* variant, int cols, const
                         int arrays, size_t count, double error, double tolerance,
                         const Environment& env) {
   const double gbs = double(arrays) * count * sizeof(float) / timing.median_ms / 1e6;
-  return {kernel,       variant, cols,     timing, "GB/s", gbs, 100.0 * gbs / env.peak_bandwidth_gbs,
-          std::nullopt, error,   tolerance};
+  return {
+      kernel,       variant, cols,     timing, "GB/s", gbs, 100.0 * gbs / env.peak_bandwidth_gbs,
+      std::nullopt, error,   tolerance};
 }
 
 }  // namespace

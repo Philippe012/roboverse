@@ -85,8 +85,8 @@ __global__ void tensor_core_kernel(const half* a, const half* b, float* c, int n
       for (int i = 0; i < kWarpFragments; ++i) {
         wmma::load_matrix_sync(
             a_fragments[i], a_tiles[buffer] + (warp_row + i * kFragment) * kAStride + k, kAStride);
-        wmma::load_matrix_sync(
-            b_fragments[i], b_tiles[buffer] + k * kBStride + warp_col + i * kFragment, kBStride);
+        wmma::load_matrix_sync(b_fragments[i],
+                               b_tiles[buffer] + k * kBStride + warp_col + i * kFragment, kBStride);
       }
 #pragma unroll
       for (int i = 0; i < kWarpFragments; ++i) {

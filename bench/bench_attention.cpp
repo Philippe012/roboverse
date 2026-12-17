@@ -1,8 +1,7 @@
-#include "attention/attention.h"
-
 #include <algorithm>
 #include <cmath>
 
+#include "attention/attention.h"
 #include "benchmarks.h"
 #include "compare.h"
 
@@ -20,7 +19,8 @@ std::vector<double> attention_reference(const std::vector<float>& q, const std::
     const size_t query = row % seq, head_row = row - query;
     for (size_t key = 0; key <= query; ++key) {
       double dot = 0.0;
-      for (int d = 0; d < kDim; ++d) dot += double(q[row * kDim + d]) * k[(head_row + key) * kDim + d];
+      for (int d = 0; d < kDim; ++d)
+        dot += double(q[row * kDim + d]) * k[(head_row + key) * kDim + d];
       scores[key] = dot / std::sqrt(double(kDim));
     }
     const double largest = *std::max_element(scores.begin(), scores.begin() + query + 1);

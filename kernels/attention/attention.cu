@@ -1,7 +1,6 @@
-#include "attention/attention.h"
-
 #include <cfloat>
 
+#include "attention/attention.h"
 #include "roboverse/error.h"
 #include "roboverse/math.h"
 #include "roboverse/reduce.h"
@@ -25,8 +24,9 @@ __device__ __forceinline__ void load_tile(float (*tile)[kDim], const float* m, i
   for (int slot = threadIdx.x; slot < kTileRows * kDim / 4; slot += kThreads) {
     const int row = slot / (kDim / 4), col = slot % (kDim / 4);
     *reinterpret_cast<float4*>(&tile[row][col * 4]) =
-        first_row + row < seq ? reinterpret_cast<const float4*>(m)[(first_row + row) * kDim / 4 + col]
-                              : make_float4(0.0f, 0.0f, 0.0f, 0.0f);
+        first_row + row < seq
+            ? reinterpret_cast<const float4*>(m)[(first_row + row) * kDim / 4 + col]
+            : make_float4(0.0f, 0.0f, 0.0f, 0.0f);
   }
 }
 

@@ -4,14 +4,13 @@
 
 #include "roboverse/error.h"
 
-#define CUBLAS_CHECK(call)                                                            \
-  do {                                                                                \
-    const cublasStatus_t status_ = (call);                                            \
-    if (status_ != CUBLAS_STATUS_SUCCESS) {                                           \
-      std::fprintf(stderr, "%s:%d: %s\n", __FILE__, __LINE__,                         \
-                   cublasGetStatusString(status_));                                   \
-      std::exit(EXIT_FAILURE);                                                        \
-    }                                                                                 \
+#define CUBLAS_CHECK(call)                                                                     \
+  do {                                                                                         \
+    const cublasStatus_t status_ = (call);                                                     \
+    if (status_ != CUBLAS_STATUS_SUCCESS) {                                                    \
+      std::fprintf(stderr, "%s:%d: %s\n", __FILE__, __LINE__, cublasGetStatusString(status_)); \
+      std::exit(EXIT_FAILURE);                                                                 \
+    }                                                                                          \
   } while (0)
 
 namespace roboverse {

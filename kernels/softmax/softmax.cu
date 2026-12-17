@@ -1,9 +1,8 @@
-#include "softmax/softmax.h"
-
 #include <cfloat>
 
 #include "roboverse/error.h"
 #include "roboverse/reduce.h"
+#include "softmax/softmax.h"
 
 namespace roboverse {
 namespace {

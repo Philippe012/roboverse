@@ -24,12 +24,9 @@ struct Suite {
 };
 
 const std::vector<Variant<float>> kFp32Variants = {
-    {"naive", gemm::naive},
-    {"tiled", gemm::tiled},
-    {"regtile_1d", gemm::regtile_1d},
-    {"regtile_2d", gemm::regtile_2d},
-    {"vectorized", gemm::vectorized},
-    {"async", gemm::async},
+    {"naive", gemm::naive},           {"tiled", gemm::tiled},
+    {"regtile_1d", gemm::regtile_1d}, {"regtile_2d", gemm::regtile_2d},
+    {"vectorized", gemm::vectorized}, {"async", gemm::async},
     {"warp_tiled", gemm::warp_tiled},
 };
 
@@ -40,8 +37,8 @@ const std::vector<Variant<half>> kFp16Variants = {
 // cuBLAS is column-major, so swapping A and B yields the row-major product.
 void cublas_gemm(cublasHandle_t handle, const float* a, const float* b, float* c, int n) {
   const float alpha = 1.0f, beta = 0.0f;
-  CUBLAS_CHECK(cublasSgemm(handle, CUBLAS_OP_N, CUBLAS_OP_N, n, n, n, &alpha, b, n, a, n, &beta, c,
-                           n));
+  CUBLAS_CHECK(
+      cublasSgemm(handle, CUBLAS_OP_N, CUBLAS_OP_N, n, n, n, &alpha, b, n, a, n, &beta, c, n));
 }
 
 void cublas_gemm(cublasHandle_t handle, const half* a, const half* b, float* c, int n) {
@@ -104,8 +101,8 @@ std::vector<Result> run_suite(const Suite<Operand>& suite, int n, const TimingOp
   std::vector<Result> results;
   for (const Variant<Operand>& variant : suite.variants) {
     d_c.poison();
-    const Timing timing = time_launches(
-        [&] { variant.launch(d_a.data(), d_b.data(), d_c.data(), n); }, options);
+    const Timing timing =
+        time_launches([&] { variant.launch(d_a.data(), d_b.data(), d_c.data(), n); }, options);
     const double error = max_abs_error(d_c.to_host(), reference);
     results.push_back(make_result(variant.name, timing, cublas_ms, error));
   }

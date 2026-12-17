@@ -72,8 +72,7 @@ __global__ void vectorized_kernel(const float* a, const float* b, float* c, int 
   for (int i = 0; i < kThreadRows; ++i) {
 #pragma unroll
     for (int j = 0; j < kThreadCols; j += 4) {
-      store4<kVectorized>(c, block_row + thread_row + i, block_col + thread_col + j, n,
-                          &acc[i][j]);
+      store4<kVectorized>(c, block_row + thread_row + i, block_col + thread_col + j, n, &acc[i][j]);
     }
   }
 }

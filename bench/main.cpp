@@ -10,8 +10,7 @@ namespace {
 
 using namespace roboverse::bench;
 
-using Benchmark = std::vector<Result> (*)(int, const roboverse::TimingOptions&,
-                                          const Environment&);
+using Benchmark = std::vector<Result> (*)(int, const roboverse::TimingOptions&, const Environment&);
 
 struct Entry {
   const char* name;

@@ -1,7 +1,6 @@
-#include "vector_add/vector_add.h"
-
 #include "roboverse/error.h"
 #include "roboverse/math.h"
+#include "vector_add/vector_add.h"
 
 namespace roboverse {
 namespace {

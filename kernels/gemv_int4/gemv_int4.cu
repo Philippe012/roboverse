@@ -1,5 +1,4 @@
 #include "gemv_int4/gemv_int4.h"
-
 #include "roboverse/error.h"
 #include "roboverse/math.h"
 #include "roboverse/reduce.h"

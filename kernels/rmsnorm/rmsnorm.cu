@@ -1,5 +1,4 @@
 #include "rmsnorm/rmsnorm.h"
-
 #include "roboverse/error.h"
 #include "roboverse/reduce.h"
 
@@ -11,13 +10,12 @@ constexpr int kThreads = 32 * kWarps;
 
 __device__ __forceinline__ float inverse_rms(float sum_of_squares, float* slots, int cols,
                                              float eps) {
-  const float total = block_reduce<kWarps>(sum_of_squares, slots,
-                                           [](float a, float b) { return a + b; });
+  const float total =
+      block_reduce<kWarps>(sum_of_squares, slots, [](float a, float b) { return a + b; });
   return rsqrtf(total / cols + eps);
 }
 
-__global__ void rmsnorm_kernel(const float* x, const float* weight, float* y, int cols,
-                               float eps) {
+__global__ void rmsnorm_kernel(const float* x, const float* weight, float* y, int cols, float eps) {
   __shared__ float slots[kWarps];
   const size_t row = size_t(blockIdx.x) * cols;
   float squares = 0.0f;

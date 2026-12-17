@@ -1,8 +1,7 @@
-#include "vector_add/vector_add.h"
-
 #include <cstdio>
 
 #include "roboverse/timer.h"
+#include "vector_add/vector_add.h"
 
 int main() {
   const int n = 1 << 24;
