@@ -14,5 +14,6 @@ std::vector<Result> bench_vector_add(int n, const TimingOptions& options, const 
 std::vector<Result> bench_softmax(int n, const TimingOptions& options, const Environment& env);
 std::vector<Result> bench_rmsnorm(int n, const TimingOptions& options, const Environment& env);
 std::vector<Result> bench_gemv_int4(int n, const TimingOptions& options, const Environment& env);
+std::vector<Result> bench_attention(int seq, const TimingOptions& options, const Environment& env);
 
 }  // namespace roboverse::bench
