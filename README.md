@@ -3,19 +3,22 @@
 CUDA kernels measured against hardware limits and vendor libraries on an RTX 3050 Ti Laptop GPU
 (Ampere, `sm_86`, 4 GB).
 
-## Build and run
+## Quick start
 
-Requires CUDA Toolkit 13.3 and g++ 13.
+Requires CUDA Toolkit 13.3, g++ 13 and Python 3.12 with `venv`.
 
 ```bash
-make -j
-./build/check_device
+python3 -m venv ~/.venvs/roboverse && source ~/.venvs/roboverse/bin/activate
+pip install -r requirements-dev.txt
+cmake -S . -B build -G Ninja && cmake --build build
+pytest
 ./build/roboverse_bench --out results/all.json
 ```
 
-GEMM variants are checked against cuBLAS; cuBLAS and the other kernels are checked against
-double-precision CPU references. The runner exits non-zero if any check fails, and records whether the GPU was power-capped. Run it with the
-laptop charger connected.
+Pass `-DCMAKE_CUDA_ARCHITECTURES=89` (for example) to target another GPU. GEMM variants are checked
+against cuBLAS; cuBLAS and the other kernels are checked against double-precision CPU references.
+The runner exits non-zero if any check fails and records whether the GPU was power-capped. Run it
+with the laptop charger connected.
 
 ## Results
 
@@ -59,5 +62,6 @@ and [docs/llm_kernels.md](docs/llm_kernels.md).
 | `kernels/` | GEMM variants from naive to `cp.async` and Tensor Cores, softmax, RMSNorm, INT4 GEMV, causal attention, vector add |
 | `bench/` | Benchmark runner with JSON output |
 | `tools/` | Device query and a minimal vector-add program, results table renderer |
+| `tests/` | Correctness tests, and a check that published tables match `results/` |
 | `docs/` | Write-ups |
 | `results/` | Raw benchmark output |
