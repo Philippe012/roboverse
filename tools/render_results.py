@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 
-def render(path: Path, sizes: set[int] | None) -> str:
+def render(path: Path, sizes: set[int] | None, kernels: set[str] | None) -> str:
     data = json.loads(path.read_text())
     env = data["environment"]
     lines = [
@@ -17,7 +17,7 @@ def render(path: Path, sizes: set[int] | None) -> str:
         "|---|---|---:|---:|---:|---:|---:|---|",
     ]
     for r in data["results"]:
-        if sizes and r["size"] not in sizes:
+        if sizes and r["size"] not in sizes or kernels and r["kernel"] not in kernels:
             continue
         cublas = r["percent_of_cublas"]
         lines.append(
@@ -32,10 +32,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("results", type=Path)
     parser.add_argument("--sizes", type=lambda text: {int(n) for n in text.split(",")})
+    parser.add_argument("--kernels", type=lambda text: set(text.split(",")))
     parser.add_argument("--update", type=Path, help="document with results:begin/end markers")
     args = parser.parse_args()
 
-    table = render(args.results, args.sizes)
+    table = render(args.results, args.sizes, args.kernels)
     if args.update is None:
         print(table)
         return
