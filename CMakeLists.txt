@@ -26,7 +26,7 @@ set_target_properties(roboverse_kernels PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 file(GLOB bench_sources CONFIGURE_DEPENDS bench/*.cpp)
 add_executable(roboverse_bench ${bench_sources})
-target_compile_options(roboverse_bench PRIVATE -Wall -Wextra)
+target_compile_options(roboverse_bench PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:-Wall;-Wextra>")
 target_link_libraries(roboverse_bench PRIVATE roboverse_kernels CUDA::cublas)
 
 add_executable(check_device tools/check_device.cu)
