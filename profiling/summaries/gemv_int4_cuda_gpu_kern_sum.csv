@@ -1,0 +1,2 @@
+Time (%),Total Time (ns),Instances,Avg (ns),Med (ns),Min (ns),Max (ns),StdDev (ns),Name
+100.0,740289172,2440,303397.2,64970.0,60083,1826658,548647.8,"roboverse::<unnamed>::gemv_int4_kernel(const unsigned int *, const __half *, const float *, float *, int, int, int)"
