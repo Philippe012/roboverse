@@ -4,6 +4,9 @@
 
 #include "benchmarks.h"
 #include "compare.h"
+#ifdef ROBOVERSE_WITH_CUTLASS
+#include "cutlass_gemm.h"
+#endif
 #include "gemm/gemm.h"
 #include "roboverse/cublas.h"
 
@@ -14,6 +17,7 @@ template <typename Operand>
 struct Variant {
   const char* name;
   void (*launch)(const Operand* a, const Operand* b, float* c, int n);
+  bool (*supports)(int n) = nullptr;
 };
 
 template <typename Operand>
@@ -23,16 +27,26 @@ struct Suite {
   double peak_gflops;
 };
 
-const std::vector<Variant<float>> kFp32Variants = {
-    {"naive", gemm::naive},           {"tiled", gemm::tiled},
-    {"regtile_1d", gemm::regtile_1d}, {"regtile_2d", gemm::regtile_2d},
-    {"vectorized", gemm::vectorized}, {"async", gemm::async},
-    {"warp_tiled", gemm::warp_tiled},
-};
+std::vector<Variant<float>> fp32_variants() {
+  std::vector<Variant<float>> variants = {
+      {"naive", gemm::naive},           {"tiled", gemm::tiled},
+      {"regtile_1d", gemm::regtile_1d}, {"regtile_2d", gemm::regtile_2d},
+      {"vectorized", gemm::vectorized}, {"async", gemm::async},
+      {"warp_tiled", gemm::warp_tiled},
+  };
+#ifdef ROBOVERSE_WITH_CUTLASS
+  variants.push_back({"cutlass", cutlass_simt});
+#endif
+  return variants;
+}
 
-const std::vector<Variant<half>> kFp16Variants = {
-    {"tensor_core", gemm::tensor_core},
-};
+std::vector<Variant<half>> fp16_variants() {
+  std::vector<Variant<half>> variants = {{"tensor_core", gemm::tensor_core}};
+#ifdef ROBOVERSE_WITH_CUTLASS
+  variants.push_back({"cutlass", cutlass_tensor_op, cutlass_tensor_op_supports});
+#endif
+  return variants;
+}
 
 // cuBLAS is column-major, so swapping A and B yields the row-major product.
 void cublas_gemm(cublasHandle_t handle, const float* a, const float* b, float* c, int n) {
@@ -100,6 +114,7 @@ std::vector<Result> run_suite(const Suite<Operand>& suite, int n, const TimingOp
 
   std::vector<Result> results;
   for (const Variant<Operand>& variant : suite.variants) {
+    if (variant.supports && !variant.supports(n)) continue;
     d_c.poison();
     const Timing timing =
         time_launches([&] { variant.launch(d_a.data(), d_b.data(), d_c.data(), n); }, options);
@@ -114,11 +129,11 @@ std::vector<Result> run_suite(const Suite<Operand>& suite, int n, const TimingOp
 }  // namespace
 
 std::vector<Result> bench_gemm(int n, const TimingOptions& options, const Environment& env) {
-  return run_suite<float>({"gemm_fp32", kFp32Variants, env.peak_fp32_gflops}, n, options);
+  return run_suite<float>({"gemm_fp32", fp32_variants(), env.peak_fp32_gflops}, n, options);
 }
 
 std::vector<Result> bench_gemm_fp16(int n, const TimingOptions& options, const Environment& env) {
-  return run_suite<half>({"gemm_fp16", kFp16Variants, env.peak_fp16_tensor_gflops}, n, options);
+  return run_suite<half>({"gemm_fp16", fp16_variants(), env.peak_fp16_tensor_gflops}, n, options);
 }
 
 }  // namespace roboverse::bench
