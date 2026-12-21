@@ -616,6 +616,15 @@ th.num {
   align-self: flex-start;
   background: var(--surface-2);
 }
+.reasoning {
+  margin-bottom: var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+.reasoning summary {
+  cursor: pointer;
+  font-weight: 500;
+}
 .message-meta {
   margin-top: var(--space-2);
   font-size: var(--text-xs);

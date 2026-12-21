@@ -37,7 +37,7 @@ export interface StreamStats {
 /** Streams a chat completion, calling onText for each piece of generated text. */
 export async function streamChat(
   messages: ChatMessage[],
-  onText: (text: string) => void,
+  onText: (text: string, kind: "reasoning" | "content") => void,
   signal: AbortSignal,
 ): Promise<StreamStats> {
   const start = performance.now();
@@ -67,14 +67,16 @@ export async function streamChat(
       const data = event.replace(/^data: ?/, "").trim();
       if (!data || data === "[DONE]") continue;
       const chunk = JSON.parse(data) as {
-        choices?: { delta?: { content?: string } }[];
+        choices?: { delta?: { content?: string; reasoning_content?: string } }[];
         usage?: { completion_tokens?: number };
       };
-      const text = chunk.choices?.[0]?.delta?.content;
-      if (text) {
+      const delta = chunk.choices?.[0]?.delta;
+      for (const kind of ["reasoning", "content"] as const) {
+        const text = kind === "reasoning" ? delta?.reasoning_content : delta?.content;
+        if (!text) continue;
         if (!firstTokenAt) firstTokenAt = performance.now();
         tokens += 1;
-        onText(text);
+        onText(text, kind);
       }
       if (chunk.usage?.completion_tokens) usageTokens = chunk.usage.completion_tokens;
     }

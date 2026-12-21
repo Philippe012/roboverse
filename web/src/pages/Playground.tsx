@@ -4,6 +4,7 @@ import { type ChatMessage, type StreamStats, streamChat } from "../lib/api";
 import { formatNumber } from "../lib/results";
 
 interface Turn extends ChatMessage {
+  reasoning?: string;
   stats?: StreamStats;
 }
 
@@ -49,13 +50,18 @@ export function Playground() {
       ];
       const stats = await streamChat(
         messages,
-        (text) => update((last) => ({ ...last, content: last.content + text })),
+        (text, kind) =>
+          update((last) =>
+            kind === "reasoning"
+              ? { ...last, reasoning: (last.reasoning ?? "") + text }
+              : { ...last, content: last.content + text },
+          ),
         controller.current.signal,
       );
       update((last) => ({ ...last, stats }));
     } catch (e) {
       if (!controller.current.signal.aborted) setError((e as Error).message);
-      setTurns((all) => (all.at(-1)?.content ? all : all.slice(0, -1)));
+      setTurns((all) => (all.at(-1)?.content || all.at(-1)?.reasoning ? all : all.slice(0, -1)));
     } finally {
       setBusy(false);
     }
@@ -78,7 +84,13 @@ export function Playground() {
           )}
           {turns.map((turn, i) => (
             <div key={i} className={`message message-${turn.role}`}>
-              {turn.content || (busy && i === turns.length - 1 ? "..." : "")}
+              {turn.reasoning && (
+                <details className="reasoning" open={!turn.content}>
+                  <summary>Reasoning</summary>
+                  {turn.reasoning}
+                </details>
+              )}
+              {turn.content || (busy && i === turns.length - 1 && !turn.reasoning ? "..." : "")}
               {turn.stats && <div className="message-meta">{describe(turn.stats)}</div>}
             </div>
           ))}
