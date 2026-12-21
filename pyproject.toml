@@ -1,3 +1,17 @@
+[build-system]
+requires = ["setuptools>=75", "torch"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "roboverse"
+version = "0.1.0"
+description = "CUDA kernels for LLM inference with PyTorch bindings"
+requires-python = ">=3.12"
+
+[tool.setuptools]
+package-dir = { "" = "python" }
+packages = ["roboverse"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"
@@ -7,3 +21,11 @@ select = ["E", "F", "I", "B", "UP", "ANN"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff.lint.per-file-ignores]
+# Triton JIT arguments are pointers and scalars that cannot carry Python type hints.
+"python/roboverse/triton_ops.py" = ["ANN001", "ANN202"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["agent", "roboverse", "serving"]
