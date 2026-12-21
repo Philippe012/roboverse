@@ -1,141 +1,67 @@
-# cuda-starter
+# Roboverse
 
-Your first C++/CUDA project, set up for an **RTX 3050 Ti Laptop GPU (sm_86) on Windows + WSL2**.
+CUDA kernels measured against hardware limits and vendor libraries on an RTX 3050 Ti Laptop GPU
+(Ampere, `sm_86`, 4 GB).
 
-| File | What it teaches |
+## Quick start
+
+Requires CUDA Toolkit 13.3, g++ 13 and Python 3.12 with `venv`.
+
+```bash
+python3 -m venv ~/.venvs/roboverse && source ~/.venvs/roboverse/bin/activate
+pip install -r requirements-dev.txt
+cmake -S . -B build -G Ninja && cmake --build build
+pytest
+./build/roboverse_bench --out results/all.json
+```
+
+Pass `-DCMAKE_CUDA_ARCHITECTURES=89` (for example) to target another GPU. GEMM variants are checked
+against cuBLAS; cuBLAS and the other kernels are checked against double-precision CPU references.
+The runner exits non-zero if any check fails and records whether the GPU was power-capped. Run it
+with the laptop charger connected.
+
+## Results
+
+<!-- results:begin -->
+NVIDIA GeForce RTX 3050 Ti Laptop GPU, driver 621.40, CUDA 13.3, 80 W limit, 2026-12-17, commit `28af8fb`.
+
+| Kernel | Variant | N | Time (ms) | Throughput | % of peak | % of cuBLAS | Check |
+|---|---|---:|---:|---:|---:|---:|---|
+| vector_add | scalar | 16777216 | 1.168 | 172 GB/s | 89.8 | - | PASS |
+| gemm_fp32 | naive | 4096 | 256.588 | 536 GFLOP/s | 6.2 | 11.3 | PASS |
+| gemm_fp32 | tiled | 4096 | 191.745 | 717 GFLOP/s | 8.3 | 15.2 | PASS |
+| gemm_fp32 | regtile_1d | 4096 | 70.363 | 1,953 GFLOP/s | 22.5 | 41.3 | PASS |
+| gemm_fp32 | regtile_2d | 4096 | 37.547 | 3,660 GFLOP/s | 42.2 | 77.5 | PASS |
+| gemm_fp32 | vectorized | 4096 | 32.667 | 4,207 GFLOP/s | 48.5 | 89.0 | PASS |
+| gemm_fp32 | async | 4096 | 29.805 | 4,611 GFLOP/s | 53.1 | 97.6 | PASS |
+| gemm_fp32 | warp_tiled | 4096 | 30.842 | 4,456 GFLOP/s | 51.3 | 94.3 | PASS |
+| gemm_fp32 | cublas | 4096 | 29.090 | 4,725 GFLOP/s | 54.4 | 100.0 | PASS |
+| gemm_fp16 | tensor_core | 4096 | 8.884 | 15,470 GFLOP/s | 44.6 | 90.6 | PASS |
+| gemm_fp16 | cublas | 4096 | 8.048 | 17,077 GFLOP/s | 49.2 | 100.0 | PASS |
+| softmax | two_pass | 4096 | 1.001 | 134 GB/s | 69.8 | - | PASS |
+| softmax | online | 4096 | 1.091 | 123 GB/s | 64.1 | - | PASS |
+| rmsnorm | norm | 4096 | 0.968 | 139 GB/s | 72.2 | - | PASS |
+| rmsnorm | separate | 4096 | 2.150 | 125 GB/s | 65.0 | - | PASS |
+| rmsnorm | fused | 4096 | 1.957 | 137 GB/s | 71.4 | - | PASS |
+| gemv_int4 | group_32 | 4096 | 0.065 | 146 GB/s | 76.2 | - | PASS |
+| gemv_int4 | group_64 | 4096 | 0.063 | 142 GB/s | 73.9 | - | PASS |
+| gemv_int4 | group_128 | 4096 | 0.060 | 143 GB/s | 74.6 | - | PASS |
+| gemv_int4 | group_32 | 8192 | 0.231 | 163 GB/s | 85.1 | - | PASS |
+| gemv_int4 | group_64 | 8192 | 0.225 | 159 GB/s | 82.6 | - | PASS |
+| gemv_int4 | group_128 | 8192 | 0.215 | 161 GB/s | 83.9 | - | PASS |
+<!-- results:end -->
+
+All sizes, the method and an explanation of each variant are in [docs/gemm.md](docs/gemm.md)
+and [docs/llm_kernels.md](docs/llm_kernels.md).
+
+## Layout
+
+| Path | Contents |
 |---|---|
-| `common.h` | Error checking: why you check every CUDA call |
-| `00_check_device.cu` | Your GPU's real limits (SMs, shared memory, bandwidth, FP32 peak) |
-| `01_vector_add.cu` | The 5 steps of every CUDA program + a **memory-bound** kernel |
-| `02_gemm.cu` | Matrix multiply: naive vs. tiled (shared memory) vs. cuBLAS, timed fairly and verified |
-| `Makefile` | One command to build, run and profile |
-
----
-
-## Part 1: Set up the environment (about 1 hour, done once)
-
-### Step 1. Update the NVIDIA driver (on Windows)
-Download the latest Game Ready or Studio driver from nvidia.com or the NVIDIA app.
-Then in PowerShell:
-```powershell
-nvidia-smi
-```
-You should see your RTX 3050 Ti.
-**Why:** WSL2 uses the Windows driver. You never install a GPU driver inside Linux.
-
-### Step 2. Install WSL2 + Ubuntu
-PowerShell **as Administrator**:
-```powershell
-wsl --install -d Ubuntu-22.04
-```
-Restart the PC, open "Ubuntu" from the Start menu, and create a Linux username and password.
-**Why:** real AI infrastructure runs on Linux, and so do most coding tests.
-
-### Step 3. Check the GPU is visible inside Ubuntu
-In the Ubuntu terminal:
-```bash
-nvidia-smi
-```
-Look at **"CUDA Version"** in the top right. That's the newest CUDA your driver supports.
-
-### Step 4. Install build tools
-```bash
-sudo apt update && sudo apt upgrade -y
-sudo apt install -y build-essential cmake git wget
-```
-**Why:** `g++` compiles the CPU side of your code, `make` runs the build, and `git` is for your GitHub portfolio.
-
-### Step 5. Install the CUDA Toolkit (WSL version)
-```bash
-wget https://developer.download.nvidia.com/compute/cuda/repos/wsl-ubuntu/x86_64/cuda-keyring_1.1-1_all.deb
-sudo dpkg -i cuda-keyring_1.1-1_all.deb
-sudo apt update
-sudo apt install -y cuda-toolkit
-```
-⚠️ Install `cuda-toolkit`, **not** `cuda` or any `nvidia-driver` package. Those would try to install a Linux driver and break WSL GPU access.
-
-If NVIDIA's site shows a newer keyring version, use that one. The toolkit version must be **≤** the "CUDA Version" from Step 3. If it isn't, update the Windows driver.
-
-### Step 6. Add CUDA to your PATH
-```bash
-echo 'export PATH=/usr/local/cuda/bin:$PATH' >> ~/.bashrc
-echo 'export LD_LIBRARY_PATH=/usr/local/cuda/lib64:$LD_LIBRARY_PATH' >> ~/.bashrc
-source ~/.bashrc
-nvcc --version
-```
-**Why:** `nvcc` is the CUDA compiler. It splits your `.cu` file into GPU code (compiled for sm_86) and CPU code (passed to g++).
-
-### Step 7. Allow the profiler to read GPU counters (on Windows)
-Without this, `ncu` fails with `ERR_NVGPUCTRPERM`.
-- Open **NVIDIA Control Panel** → menu **Desktop** → tick **Enable Developer Settings**
-- Go to **Developer → Manage GPU Performance Counters** → choose **"Allow access to the GPU performance counters to all users"** → Apply
-
-(In the newer NVIDIA app this setting may be in a different place. Look for "GPU performance counters".)
-
-### Step 8. Editor: VS Code + WSL
-Install VS Code on Windows and add the **WSL** extension plus the **Nsight Visual Studio Code Edition** extension (for CUDA syntax highlighting). Then from Ubuntu:
-```bash
-code .
-```
-VS Code opens on Windows but edits and builds inside Linux.
-
-### Laptop tips
-- **Plug in the charger.** On battery the GPU slows down and your numbers become meaningless.
-- Keep your projects in the Linux home folder (`~/`), not in `/mnt/c/...`. File access is much faster there.
-
----
-
-## Part 2: Build and run
-
-Put this folder in your Linux home (for example `~/cuda-starter`), then:
-```bash
-cd ~/cuda-starter
-make          # build all three programs
-make run      # run them in order
-```
-
-Or one at a time:
-```bash
-./00_check_device
-./01_vector_add
-./02_gemm              # N=2048, 10 runs
-./02_gemm 4096 5       # bigger matrix, 5 runs
-```
-
----
-
-## Part 3: What to look for (this is where the learning happens)
-
-**00_check_device.** Write down two numbers: **peak bandwidth** (about 192 GB/s) and **peak FP32** (several thousand GFLOP/s). Every kernel you ever write is limited by one of these two.
-
-**01_vector_add.** Your bandwidth should land somewhere around 70–90% of peak. The kernel does almost no math. It's waiting on memory. This is called **memory-bound**, and it's why "kernel fusion" matters in LLM inference.
-
-**02_gemm.** Compare the three rows:
-- **naive** uses only a small fraction of peak. Threads keep re-reading the same data from VRAM.
-- **tiled** should be clearly faster. Each block loads a tile into shared memory once, and the threads reuse it 16 times.
-- **cuBLAS** is far ahead. The gap between tiled and cuBLAS is your learning roadmap.
-
-Your exact numbers will vary with your laptop's heat and power. Run each program 2–3 times.
-
-### Profile it
-```bash
-make profile
-```
-For each kernel, look at **Compute (SM) Throughput %** and **Memory Throughput %**.
-- Naive: memory high, compute low → limited by memory traffic.
-- Tiled: compute should go up. That's the effect of reuse.
-
----
-
-## Part 4: Exercises (do them in order, and commit each to GitHub)
-
-1. **Change `TILE` to 32** in `02_gemm.cu`. Faster or slower? Why? (Hint: threads per block, shared memory per block, occupancy.)
-2. **Break it on purpose.** Delete the second `__syncthreads()` in `gemm_tiled`. Does the check still PASS every time? This is a race condition.
-3. **Odd sizes.** Run `./02_gemm 1000`. It should still PASS. Find the lines that make that work.
-4. **Each thread computes 4 outputs instead of 1** (register tiling). This is the first big jump toward cuBLAS speed.
-5. **Vectorized loads.** Load `float4` (16 bytes) instead of `float` (4 bytes).
-6. **Write a softmax kernel** using warp shuffles (`__shfl_down_sync`). This is your first LLM building block.
-
-**Reading alongside:** Simon Boehm's blog post *"How to Optimize a CUDA Matmul Kernel"* walks from naive to near-cuBLAS one step at a time. Exercises 4–5 follow that path.
-
-For each exercise, add a line to a results table in this README (kernel, time, GFLOP/s, % of cuBLAS). That table of real measurements is what makes the repo convincing to a reviewer.
+| `include/roboverse/` | Error checks, RAII device buffers and events, timing |
+| `kernels/` | GEMM variants from naive to `cp.async` and Tensor Cores, softmax, RMSNorm, INT4 GEMV, causal attention, vector add |
+| `bench/` | Benchmark runner with JSON output |
+| `tools/` | Device query and a minimal vector-add program, results table renderer |
+| `tests/` | Correctness tests, and a check that published tables match `results/` |
+| `docs/` | Write-ups |
+| `results/` | Raw benchmark output |

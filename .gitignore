@@ -1,4 +1,7 @@
-00_check_device
-01_vector_add
-02_gemm
+build/
+.venv/
+__pycache__/
 *.ncu-rep
+*.nsys-rep
+.pytest_cache/
+.ruff_cache/

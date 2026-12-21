@@ -1,0 +1,5 @@
+clang-format==18.1.8
+cmake==4.5.1
+ninja==1.13.2
+pytest==9.2.0
+ruff==0.17.7
