@@ -42,3 +42,14 @@ add_executable(vector_add tools/vector_add.cu)
 target_link_libraries(check_device PRIVATE roboverse_kernels)
 target_link_libraries(vector_add PRIVATE roboverse_kernels)
 
+find_package(Vulkan COMPONENTS glslangValidator)
+if(Vulkan_FOUND AND Vulkan_glslangValidator_FOUND)
+  set(gemm_spirv ${CMAKE_BINARY_DIR}/gemm_tiled.spv)
+  add_custom_command(
+    OUTPUT ${gemm_spirv}
+    COMMAND Vulkan::glslangValidator -V ${CMAKE_SOURCE_DIR}/kernels/gemm/glsl/gemm_tiled.comp
+            -o ${gemm_spirv}
+    DEPENDS kernels/gemm/glsl/gemm_tiled.comp)
+  add_executable(vulkan_gemm tools/vulkan_gemm.cpp ${gemm_spirv})
+  target_link_libraries(vulkan_gemm PRIVATE Vulkan::Vulkan)
+endif()
