@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: roboverse
+    folder: Roboverse
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards
