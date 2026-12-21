@@ -31,7 +31,10 @@ const std::vector<Entry> kBenchmarks = {
 void print_usage() {
   std::fputs("usage: roboverse_bench [--kernel all", stderr);
   for (const Entry& entry : kBenchmarks) std::fprintf(stderr, "|%s", entry.name);
-  std::fputs("]\n    [--sizes N,N,...] [--batches N] [--launches N] [--out FILE.json]\n", stderr);
+  std::fputs(
+      "]\n    [--sizes N,N,...] [--batches N] [--launches N] [--warmup-ms MS]\n"
+      "    [--out FILE.json]\n",
+      stderr);
 }
 
 struct Options {
@@ -60,6 +63,8 @@ bool parse_options(int argc, char** argv, Options& options) {
       options.timing.batches = std::atoi(value.c_str());
     } else if (flag == "--launches") {
       options.timing.launches_per_batch = std::atoi(value.c_str());
+    } else if (flag == "--warmup-ms") {
+      options.timing.warmup_ms = std::atof(value.c_str());
     } else if (flag == "--out") {
       options.out = value;
     } else {
@@ -73,7 +78,7 @@ bool parse_options(int argc, char** argv, Options& options) {
   const bool valid_sizes =
       std::all_of(options.sizes.begin(), options.sizes.end(), [](int n) { return n > 0; });
   return known_kernel && valid_sizes && options.timing.batches > 0 &&
-         options.timing.launches_per_batch > 0;
+         options.timing.warmup_ms >= 0 && options.timing.launches_per_batch > 0;
 }
 
 }  // namespace
