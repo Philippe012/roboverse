@@ -35,7 +35,7 @@ services:
       dockerfile: deploy/python.Dockerfile
     command: ["python", "-m", "serving.gateway"]
     environment:
-      ROBOVERSE_LLAMA_URL: http://llama:8080
+      ROBOVERSE_LLAMA_URL: ${ROBOVERSE_LLAMA_URL:-http://llama:8080}
       ROBOVERSE_HOST: 0.0.0.0
     ports:
       - "8000:8000"
