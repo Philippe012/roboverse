@@ -6,8 +6,32 @@ import re
 from pathlib import Path
 
 
+def render_profiles(data: dict) -> str:
+    env = data["environment"]
+    lines = [
+        f"{env['gpu']}, driver {env['driver']}, {env['ncu']}, N={data['size']}, "
+        f"{env['timestamp'][:10]}, commit `{env['git_commit']}`.",
+        "",
+        "| Kernel | Variant | Time (ms) | Registers | Occupancy % | Shared wavefronts per load "
+        "| L2 hit % | DRAM % | SM % |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for p in data["profiles"]:
+        loads = p["shared_load_instructions"]
+        wavefronts = f"{p['shared_load_wavefronts'] / loads:.2f}" if loads else "-"
+        lines.append(
+            f"| {p['kernel']} | {p['variant']} | {p['duration_us'] / 1000:.2f} "
+            f"| {p['registers_per_thread']:.0f} | {p['achieved_occupancy_pct']:.1f} | {wavefronts} "
+            f"| {p['l2_hit_rate_pct']:.1f} | {p['dram_throughput_pct']:.1f} "
+            f"| {p['sm_throughput_pct']:.1f} |"
+        )
+    return "\n".join(lines)
+
+
 def render(path: Path, sizes: set[int] | None, kernels: set[str] | None) -> str:
     data = json.loads(path.read_text())
+    if "profiles" in data:
+        return render_profiles(data)
     env = data["environment"]
     lines = [
         f"{env['gpu']}, driver {env['driver']}, CUDA {env['cuda']}, {env['power_limit_w']} W "
@@ -34,6 +58,7 @@ def main() -> None:
     parser.add_argument("--sizes", type=lambda text: {int(n) for n in text.split(",")})
     parser.add_argument("--kernels", type=lambda text: set(text.split(",")))
     parser.add_argument("--update", type=Path, help="document with results:begin/end markers")
+    parser.add_argument("--block", default="results", help="marker name, as in <name>:begin")
     args = parser.parse_args()
 
     table = render(args.results, args.sizes, args.kernels)
@@ -41,10 +66,10 @@ def main() -> None:
         print(table)
         return
     text = args.update.read_text()
-    pattern = r"(<!-- results:begin -->\n).*?(<!-- results:end -->)"
+    pattern = rf"(<!-- {args.block}:begin -->\n).*?(<!-- {args.block}:end -->)"
     updated, count = re.subn(pattern, lambda m: m[1] + table + "\n" + m[2], text, flags=re.S)
     if count != 1:
-        raise SystemExit(f"{args.update}: expected one results block, found {count}")
+        raise SystemExit(f"{args.update}: expected one {args.block} block, found {count}")
     args.update.write_text(updated)
 
 

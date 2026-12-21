@@ -6,31 +6,31 @@ references. Comparison with PyTorch is still to be added.
 ## Results
 
 <!-- results:begin -->
-NVIDIA GeForce RTX 3050 Ti Laptop GPU, driver 621.40, CUDA 13.3, 80 W limit, 2026-12-17, commit `28af8fb`.
+NVIDIA GeForce RTX 3050 Ti Laptop GPU, driver 621.40, CUDA 13.3, 80 W limit, 2026-12-21, commit `46f704d-dirty`.
 
 | Kernel | Variant | N | Time (ms) | Throughput | % of peak | % of cuBLAS | Check |
 |---|---|---:|---:|---:|---:|---:|---|
-| softmax | two_pass | 1024 | 0.796 | 169 GB/s | 87.8 | - | PASS |
-| softmax | online | 1024 | 0.798 | 168 GB/s | 87.6 | - | PASS |
-| softmax | two_pass | 4096 | 1.001 | 134 GB/s | 69.8 | - | PASS |
-| softmax | online | 4096 | 1.091 | 123 GB/s | 64.1 | - | PASS |
-| softmax | two_pass | 32768 | 1.577 | 85 GB/s | 44.3 | - | PASS |
+| softmax | two_pass | 1024 | 0.795 | 169 GB/s | 88.0 | - | PASS |
+| softmax | online | 1024 | 0.796 | 169 GB/s | 87.8 | - | PASS |
+| softmax | two_pass | 4096 | 1.004 | 134 GB/s | 69.6 | - | PASS |
+| softmax | online | 4096 | 1.090 | 123 GB/s | 64.1 | - | PASS |
+| softmax | two_pass | 32768 | 1.576 | 85 GB/s | 44.3 | - | PASS |
 | softmax | online | 32768 | 1.194 | 112 GB/s | 58.6 | - | PASS |
 | rmsnorm | norm | 1024 | 0.802 | 167 GB/s | 87.1 | - | PASS |
 | rmsnorm | separate | 1024 | 1.983 | 135 GB/s | 70.5 | - | PASS |
 | rmsnorm | fused | 1024 | 1.584 | 169 GB/s | 88.2 | - | PASS |
-| rmsnorm | norm | 4096 | 0.968 | 139 GB/s | 72.2 | - | PASS |
-| rmsnorm | separate | 4096 | 2.150 | 125 GB/s | 65.0 | - | PASS |
-| rmsnorm | fused | 4096 | 1.957 | 137 GB/s | 71.4 | - | PASS |
-| gemv_int4 | group_32 | 4096 | 0.065 | 146 GB/s | 76.2 | - | PASS |
+| rmsnorm | norm | 4096 | 0.967 | 139 GB/s | 72.3 | - | PASS |
+| rmsnorm | separate | 4096 | 2.138 | 126 GB/s | 65.4 | - | PASS |
+| rmsnorm | fused | 4096 | 1.958 | 137 GB/s | 71.4 | - | PASS |
+| gemv_int4 | group_32 | 4096 | 0.065 | 145 GB/s | 75.7 | - | PASS |
 | gemv_int4 | group_64 | 4096 | 0.063 | 142 GB/s | 73.9 | - | PASS |
 | gemv_int4 | group_128 | 4096 | 0.060 | 143 GB/s | 74.6 | - | PASS |
-| gemv_int4 | group_32 | 8192 | 0.231 | 163 GB/s | 85.1 | - | PASS |
-| gemv_int4 | group_64 | 8192 | 0.225 | 159 GB/s | 82.6 | - | PASS |
-| gemv_int4 | group_128 | 8192 | 0.215 | 161 GB/s | 83.9 | - | PASS |
-| attention | causal | 512 | 0.282 | 954 GFLOP/s | 11.0 | - | PASS |
-| attention | causal | 1024 | 0.852 | 1,262 GFLOP/s | 14.5 | - | PASS |
-| attention | causal | 2048 | 2.971 | 1,446 GFLOP/s | 16.7 | - | PASS |
+| gemv_int4 | group_32 | 8192 | 0.232 | 162 GB/s | 84.6 | - | PASS |
+| gemv_int4 | group_64 | 8192 | 0.224 | 159 GB/s | 82.9 | - | PASS |
+| gemv_int4 | group_128 | 8192 | 0.216 | 160 GB/s | 83.5 | - | PASS |
+| attention | causal | 512 | 0.284 | 948 GFLOP/s | 10.9 | - | PASS |
+| attention | causal | 1024 | 0.857 | 1,254 GFLOP/s | 14.4 | - | PASS |
+| attention | causal | 2048 | 2.996 | 1,434 GFLOP/s | 16.5 | - | PASS |
 <!-- results:end -->
 
 N is the row length for softmax and RMSNorm (2^24 elements in total), the matrix dimension for GEMV
