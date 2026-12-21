@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  cuda:
+    name: CUDA build
+    runs-on: ubuntu-24.04
+    container: nvidia/cuda:13.3.1-devel-ubuntu24.04
+    steps:
+      - name: Install build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends cmake git ninja-build ca-certificates
+      - uses: actions/checkout@v7
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja
+          cmake --build build
+
+  format:
+    name: clang-format
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install clang-format==18.1.8
+      - run: |
+          git ls-files '*.cpp' '*.cu' '*.h' | xargs clang-format --dry-run --Werror
+
+  python:
+    name: Python lint and tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt -r serving/requirements.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest
+
+  web:
+    name: Web build and lint
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
