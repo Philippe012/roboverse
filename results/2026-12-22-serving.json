@@ -1,0 +1,70 @@
+{
+  "environment": {
+    "timestamp": "2026-12-22T08:14:09Z",
+    "git_commit": "48c2449",
+    "gpu": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+    "driver": "621.40",
+    "cuda": "13.5",
+    "peak_fp32_gflops": 8678.4,
+    "peak_fp16_tensor_gflops": 34713.6,
+    "peak_bandwidth_gbs": 192.032,
+    "power_limit_w": null,
+    "default_power_limit_w": 80.0,
+    "power_capped": false
+  },
+  "model": "NVIDIA-Nemotron3-Nano-4B-Q4_K_M.gguf",
+  "model_bytes": 2837072864,
+  "prompt_tokens_per_s": 2023.45393,
+  "decode_tokens_per_s": 58.254307,
+  "decode_tokens_per_s_without_cuda_graphs": 54.667979,
+  "decode_ceiling_tokens_per_s": 67.68666481454176,
+  "vram_used_mib": 3244.52734375,
+  "ttft_ms": 572.9281544990954,
+  "max_tokens": 128,
+  "load": [
+    {
+      "concurrency": 1,
+      "requests": 8,
+      "completed": 8,
+      "failed": 0,
+      "throughput_tokens_per_s": 46.446253732402994,
+      "latency_p50_ms": 2690.614598499451,
+      "latency_p95_ms": 2805.177686999741,
+      "ttft_p50_ms": 572.9281544990954,
+      "peak_vram_mib": 3242.52734375
+    },
+    {
+      "concurrency": 2,
+      "requests": 8,
+      "completed": 8,
+      "failed": 0,
+      "throughput_tokens_per_s": 60.30286898026303,
+      "latency_p50_ms": 3857.980184000553,
+      "latency_p95_ms": 4711.730158000137,
+      "ttft_p50_ms": 606.1059035000653,
+      "peak_vram_mib": 3242.52734375
+    },
+    {
+      "concurrency": 4,
+      "requests": 16,
+      "completed": 16,
+      "failed": 0,
+      "throughput_tokens_per_s": 87.73755961381636,
+      "latency_p50_ms": 5439.41085249935,
+      "latency_p95_ms": 6771.955664999041,
+      "ttft_p50_ms": 670.8644754999114,
+      "peak_vram_mib": 3244.52734375
+    },
+    {
+      "concurrency": 8,
+      "requests": 32,
+      "completed": 32,
+      "failed": 0,
+      "throughput_tokens_per_s": 76.31626067018544,
+      "latency_p50_ms": 11500.832850500046,
+      "latency_p95_ms": 14337.344567999025,
+      "ttft_p50_ms": 6431.552053499217,
+      "peak_vram_mib": 3244.52734375
+    }
+  ]
+}
