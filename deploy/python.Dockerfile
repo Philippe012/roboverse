@@ -8,6 +8,6 @@ RUN python3 -m venv /opt/venv
 ENV PATH=/opt/venv/bin:$PATH PYTHONUNBUFFERED=1
 WORKDIR /app
 COPY serving/requirements.txt serving/
-RUN pip install --no-cache-dir -r serving/requirements.txt
+RUN pip install --no-cache-dir --retries 20 --timeout 120 -r serving/requirements.txt
 COPY serving serving
 COPY agent agent
