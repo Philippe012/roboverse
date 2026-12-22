@@ -1,5 +1,7 @@
 """PyTorch bindings for the Roboverse CUDA kernels."""
 
+import torch  # noqa: F401  loads libtorch before the extension that links against it
+
 from roboverse._C import (
     attention_causal,
     gemm,
