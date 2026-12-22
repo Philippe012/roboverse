@@ -28,14 +28,47 @@ def render_profiles(data: dict) -> str:
     return "\n".join(lines)
 
 
+def render_serving(data: dict) -> str:
+    env = data["environment"]
+    lines = [
+        f"{data['model']} on {env['gpu']}, driver {env['driver']}, {env['timestamp'][:10]}, "
+        f"commit `{env['git_commit']}`.",
+        "",
+        "| Measure | Value |",
+        "|---|---:|",
+        f"| Prompt processing (512 tokens) | {data['prompt_tokens_per_s']:,.0f} tokens/s |",
+        f"| Decode (128 tokens) | {data['decode_tokens_per_s']:.1f} tokens/s |",
+        f"| Decode without CUDA Graphs | {data['decode_tokens_per_s_without_cuda_graphs']:.1f} "
+        "tokens/s |",
+        f"| Decode ceiling (model bytes at peak bandwidth) | "
+        f"{data['decode_ceiling_tokens_per_s']:.1f} tokens/s |",
+        f"| Time to first token, one request | {data['ttft_ms']:.0f} ms |",
+        f"| Peak VRAM under load | {data['vram_used_mib']:,.0f} MiB |",
+        "",
+        "| Concurrency | Requests | Failed | Tokens/s | p50 latency (ms) | p95 latency (ms) "
+        "| p50 TTFT (ms) |",
+        "|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for r in data["load"]:
+        lines.append(
+            f"| {r['concurrency']} | {r['requests']} | {r['failed']} "
+            f"| {r['throughput_tokens_per_s']:.1f} | {r['latency_p50_ms']:,.0f} "
+            f"| {r['latency_p95_ms']:,.0f} | {r['ttft_p50_ms']:,.0f} |"
+        )
+    return "\n".join(lines)
+
+
 def render(path: Path, sizes: set[int] | None, kernels: set[str] | None) -> str:
     data = json.loads(path.read_text())
     if "profiles" in data:
         return render_profiles(data)
+    if "load" in data:
+        return render_serving(data)
     env = data["environment"]
     lines = [
-        f"{env['gpu']}, driver {env['driver']}, CUDA {env['cuda']}, {env['power_limit_w']} W "
-        f"limit, {env['timestamp'][:10]}, commit `{env['git_commit']}`.",
+        f"{env['gpu']}, driver {env['driver']}, CUDA {env['cuda']}, "
+        + (f"{env['power_limit_w']} W limit, " if env.get("power_limit_w") else "")
+        + f"{env['timestamp'][:10]}, commit `{env['git_commit']}`.",
         "",
         "| Kernel | Variant | N | Time (ms) | Throughput | % of peak | % of cuBLAS | Check |",
         "|---|---|---:|---:|---:|---:|---:|---|",

@@ -3,6 +3,7 @@
 import subprocess
 from datetime import UTC, datetime
 
+import torch
 from cuda.bindings import runtime
 
 
@@ -43,14 +44,13 @@ def query(device: int = 0) -> dict:
         "--query-gpu=name,driver_version,power.limit,power.default_limit",
         "--format=csv,noheader,nounits",
     ).split(", ")
-    _, version = runtime.cudaRuntimeGetVersion()
     power, default_power = (_optional_float(v) for v in smi[2:4])
     return {
         "timestamp": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "git_commit": _run("git", "rev-parse", "--short", "HEAD"),
         "gpu": smi[0],
         "driver": smi[1],
-        "cuda": f"{version // 1000}.{version % 1000 // 10}",
+        "cuda": torch.version.cuda,
         "peak_fp32_gflops": 2 * sms * cores_per_sm * core_hz / 1e9,
         "peak_fp16_tensor_gflops": sms * tensor_flops_per_clock * core_hz / 1e9,
         "peak_bandwidth_gbs": 2 * memory_hz * bus_bytes / 1e9,

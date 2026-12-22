@@ -4,7 +4,7 @@
     "git_commit": "48c2449",
     "gpu": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
     "driver": "621.40",
-    "cuda": "13.5",
+    "cuda": "13.2",
     "peak_fp32_gflops": 8678.4,
     "peak_fp16_tensor_gflops": 34713.6,
     "peak_bandwidth_gbs": 192.032,
