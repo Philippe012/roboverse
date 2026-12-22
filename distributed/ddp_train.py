@@ -18,8 +18,9 @@ class TinyLM(nn.Module):
         super().__init__()
         self.embed = nn.Embedding(VOCAB, width)
         self.position = nn.Parameter(torch.zeros(context, width))
-        layer = nn.TransformerEncoderLayer(width, heads, 4 * width, batch_first=True,
-                                           norm_first=True)
+        layer = nn.TransformerEncoderLayer(
+            width, heads, 4 * width, batch_first=True, norm_first=True
+        )
         self.blocks = nn.TransformerEncoder(layer, layers)
         self.head = nn.Linear(width, VOCAB)
 
@@ -70,8 +71,10 @@ def main() -> None:
 
     if rank == 0:
         tokens_per_s = args.steps * args.batch * args.context * world / elapsed
-        print(f"world {world}: loss {first_loss:.3f} -> {loss.item():.3f}, "
-              f"{tokens_per_s:,.0f} tokens/s")
+        print(
+            f"world {world}: loss {first_loss:.3f} -> {loss.item():.3f}, "
+            f"{tokens_per_s:,.0f} tokens/s"
+        )
         if loss.item() >= first_loss:
             raise SystemExit("loss did not decrease")
     dist.destroy_process_group()

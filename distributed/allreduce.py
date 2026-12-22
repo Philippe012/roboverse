@@ -51,16 +51,28 @@ def main() -> None:
     for size in SIZES_MIB:
         seconds = measure(size, args.iterations)
         algbw = size * 2**20 / seconds / 1e9
-        rows.append({"size_mib": size, "ms": 1000 * seconds, "algbw_gbs": algbw,
-                     "busbw_gbs": algbw * bus_bandwidth_factor(world)})
+        rows.append(
+            {
+                "size_mib": size,
+                "ms": 1000 * seconds,
+                "algbw_gbs": algbw,
+                "busbw_gbs": algbw * bus_bandwidth_factor(world),
+            }
+        )
         if rank == 0:
-            print(f"{size:6} MiB  {1000 * seconds:8.3f} ms  algbw {algbw:7.2f} GB/s  "
-                  f"busbw {rows[-1]['busbw_gbs']:7.2f} GB/s")
+            print(
+                f"{size:6} MiB  {1000 * seconds:8.3f} ms  algbw {algbw:7.2f} GB/s  "
+                f"busbw {rows[-1]['busbw_gbs']:7.2f} GB/s"
+            )
 
     if rank == 0:
         out = args.out or Path("results") / f"{date.today()}-allreduce-{world}gpu.json"
-        data = {"gpu": torch.cuda.get_device_name(), "world_size": world,
-                "nccl": ".".join(map(str, torch.cuda.nccl.version())), "results": rows}
+        data = {
+            "gpu": torch.cuda.get_device_name(),
+            "world_size": world,
+            "nccl": ".".join(map(str, torch.cuda.nccl.version())),
+            "results": rows,
+        }
         out.write_text(json.dumps(data, indent=2) + "\n")
     dist.destroy_process_group()
 
