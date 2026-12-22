@@ -5,7 +5,9 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates cmake curl ninja-build \
  && rm -rf /var/lib/apt/lists/*
 COPY serving/build_llama_cpp.sh /usr/local/bin/
-ENV LLAMA_DIR=/src/llama.cpp LLAMA_CMAKE_ARGS="-DGGML_NATIVE=OFF" LLAMA_TARGETS=llama-server
+# Four compile jobs keep nvcc within the memory of a 16 GB laptop.
+ENV LLAMA_DIR=/src/llama.cpp LLAMA_CMAKE_ARGS="-DGGML_NATIVE=OFF" LLAMA_TARGETS=llama-server \
+    CMAKE_BUILD_PARALLEL_LEVEL=4
 RUN build_llama_cpp.sh
 
 FROM nvidia/cuda:${CUDA_VERSION}-runtime-ubuntu24.04
