@@ -20,6 +20,16 @@ are read from the files in [`results/`](results).
 - **Nemotron 3 Nano 4B decodes at 58 tokens per second**, 86% of the limit set by memory bandwidth,
   with flat VRAM and no failed requests at 8 concurrent clients.
 
+## Screenshots
+
+![Dashboard overview](docs/images/overview.png)
+
+| Kernel results | Model playground |
+|---|---|
+| ![Kernel results](docs/images/kernels.png) | ![Model playground](docs/images/playground.png) |
+| **Grafana during a load test** | **CUDA, Triton and cuBLAS** |
+| ![Grafana during a load test](docs/images/grafana.png) | ![CUDA, Triton and cuBLAS](docs/images/triton.png) |
+
 ## Architecture
 
 ```mermaid
