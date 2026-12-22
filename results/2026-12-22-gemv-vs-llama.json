@@ -1,0 +1,45 @@
+{
+  "environment": {
+    "timestamp": "2026-12-22T08:13:23Z",
+    "git_commit": "48c2449",
+    "gpu": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+    "driver": "621.40",
+    "cuda": "13.5",
+    "peak_fp32_gflops": 8678.4,
+    "peak_fp16_tensor_gflops": 34713.6,
+    "peak_bandwidth_gbs": 192.032,
+    "power_limit_w": null,
+    "default_power_limit_w": 80.0,
+    "power_capped": false
+  },
+  "results": [
+    {
+      "kernel": "gemv_int4",
+      "variant": "roboverse_group_32",
+      "size": 14336,
+      "rows": 4096,
+      "ms": 0.21248000115156174,
+      "throughput": 155.7975895170814,
+      "unit": "GB/s",
+      "percent_of_peak": 81.13105603080808,
+      "percent_of_cublas": null,
+      "max_error": 5.2546518077178916e-05,
+      "tolerance": 0.14336000000000002,
+      "check": "PASS"
+    },
+    {
+      "kernel": "gemv_int4",
+      "variant": "llama_cpp_q4_0",
+      "size": 14336,
+      "rows": 4096,
+      "ms": 0.19094999999999998,
+      "throughput": 173.3640848389631,
+      "unit": "GB/s",
+      "percent_of_peak": 90.2787477290051,
+      "percent_of_cublas": null,
+      "max_error": null,
+      "tolerance": null,
+      "check": "PASS"
+    }
+  ]
+}
