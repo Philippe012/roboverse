@@ -37,8 +37,10 @@ Each kernel passes a correctness check before it is timed.
 | Kernel results | Chat playground |
 |---|---|
 | ![Kernel results](docs/images/kernels.png) | ![Chat playground](docs/images/playground.png) |
-| **Grafana during a load test** | **CUDA, Triton and cuBLAS** |
-| ![Grafana during a load test](docs/images/grafana.png) | ![CUDA, Triton and cuBLAS](docs/images/triton.png) |
+| **Live GPU telemetry** | **WebGPU benchmark in Chrome** |
+| ![Live GPU telemetry](docs/images/live.png) | ![WebGPU benchmark in Chrome](docs/images/webgpu.png) |
+| **Grafana during a load test** | **Prometheus: tokens generated per second** |
+| ![Grafana during a load test](docs/images/grafana.png) | ![Prometheus: tokens generated per second](docs/images/prometheus.png) |
 
 ## Results
 
@@ -67,6 +69,10 @@ NVIDIA GeForce RTX 3050 Ti Laptop GPU, driver 621.40, CUDA 13.3, 80 W limit, 202
 | Generation limit set by memory bandwidth | 67.7 tokens/s |
 | Throughput, 4 requests at once | 87.7 tokens/s |
 | Time to first token, one request | 573 ms |
+
+The same matrix multiply written in CUDA and in Triton, next to cuBLAS (N = 4096):
+
+![CUDA, Triton and cuBLAS](docs/images/triton.png)
 
 Full tables for every size and variant, with profiler measurements and explanations, are in
 [`docs/`](docs).
