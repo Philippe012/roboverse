@@ -52,7 +52,7 @@ sudo dpkg -i cuda-keyring_1.1-1_all.deb
 sudo apt update
 sudo apt install -y cuda-toolkit
 ```
-⚠️ Install `cuda-toolkit`, **not** `cuda` or any `nvidia-driver` package. Those would try to install a Linux driver and break WSL GPU access.
+Install `cuda-toolkit`, **not** `cuda` or any `nvidia-driver` package. Those would try to install a Linux driver and break WSL GPU access.
 
 If NVIDIA's site shows a newer keyring version, use that one. The toolkit version must be **≤** the "CUDA Version" from Step 3. If it isn't, update the Windows driver.
 

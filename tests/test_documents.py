@@ -5,7 +5,23 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
+README_ROWS = ",".join(
+    [
+        "gemm_fp32/naive/4096",
+        "gemm_fp32/async/4096",
+        "gemm_fp32/cutlass/4096",
+        "gemm_fp32/cublas/4096",
+        "gemm_fp16/tensor_core/4096",
+        "gemm_fp16/cublas/4096",
+        "gemv_int4/group_32/8192",
+        "softmax/online/32768",
+        "rmsnorm/fused/1024",
+        "attention/causal/2048",
+        "vector_add/scalar/16777216",
+    ]
+)
 TABLES = [
+    ("README.md", ["2026-12-21-all.json", "--pick", README_ROWS]),
     ("docs/gemm.md", ["2026-12-21-all.json", "--kernels", "gemm_fp32,gemm_fp16"]),
     ("docs/gemm.md", ["2026-12-21-ncu-gemm.json"]),
     (

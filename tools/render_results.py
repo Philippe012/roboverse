@@ -58,7 +58,18 @@ def render_serving(data: dict) -> str:
     return "\n".join(lines)
 
 
-def render(path: Path, sizes: set[int] | None, kernels: set[str] | None) -> str:
+def selected(
+    result: dict, sizes: set[int] | None, kernels: set[str] | None, pick: list[str]
+) -> bool:
+    key = f"{result['kernel']}/{result['variant']}/{result['size']}"
+    if pick:
+        return key in pick
+    return (not sizes or result["size"] in sizes) and (not kernels or result["kernel"] in kernels)
+
+
+def render(
+    path: Path, sizes: set[int] | None, kernels: set[str] | None, pick: list[str] | None = None
+) -> str:
     data = json.loads(path.read_text())
     if "profiles" in data:
         return render_profiles(data)
@@ -73,8 +84,14 @@ def render(path: Path, sizes: set[int] | None, kernels: set[str] | None) -> str:
         "| Kernel | Variant | N | Time (ms) | Throughput | % of peak | % of cuBLAS | Check |",
         "|---|---|---:|---:|---:|---:|---:|---|",
     ]
-    for r in data["results"]:
-        if sizes and r["size"] not in sizes or kernels and r["kernel"] not in kernels:
+    rows = data["results"]
+    if pick:
+        rows = sorted(
+            (r for r in rows if selected(r, None, None, pick)),
+            key=lambda r: pick.index(f"{r['kernel']}/{r['variant']}/{r['size']}"),
+        )
+    for r in rows:
+        if not selected(r, sizes, kernels, pick or []):
             continue
         cublas = r["percent_of_cublas"]
         lines.append(
@@ -90,11 +107,12 @@ def main() -> None:
     parser.add_argument("results", type=Path)
     parser.add_argument("--sizes", type=lambda text: {int(n) for n in text.split(",")})
     parser.add_argument("--kernels", type=lambda text: set(text.split(",")))
+    parser.add_argument("--pick", type=lambda text: text.split(","), help="kernel/variant/size,...")
     parser.add_argument("--update", type=Path, help="document with results:begin/end markers")
     parser.add_argument("--block", default="results", help="marker name, as in <name>:begin")
     args = parser.parse_args()
 
-    table = render(args.results, args.sizes, args.kernels)
+    table = render(args.results, args.sizes, args.kernels, args.pick)
     if args.update is None:
         print(table)
         return
