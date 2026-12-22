@@ -1,5 +1,6 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import { Arrow } from "../components/Icons";
 import { type ChatMessage, type StreamStats, streamChat } from "../lib/api";
 import { formatNumber } from "../lib/results";
 
@@ -13,15 +14,25 @@ const SYSTEM: ChatMessage = {
   content: "You are a concise assistant running on a laptop GPU.",
 };
 
-function describe(stats: StreamStats): string {
+const SUGGESTIONS = [
+  "Explain a CUDA warp in two sentences.",
+  "Why is LLM decoding memory-bound?",
+  "Write a haiku about Tensor Cores.",
+];
+
+function Meta({ stats }: { stats: StreamStats }) {
   const decodeSeconds = (stats.totalMs - stats.ttftMs) / 1000;
   const rate = decodeSeconds > 0 ? (stats.tokens - 1) / decodeSeconds : 0;
-  return [
-    `${stats.tokens} tokens`,
-    `first token ${formatNumber(stats.ttftMs)} ms`,
-    `${formatNumber(rate, 1)} tokens/s`,
-    `total ${formatNumber(stats.totalMs / 1000, 2)} s`,
-  ].join(" · ");
+  return (
+    <div className="message-meta">
+      <span>
+        <b>{formatNumber(rate, 1)}</b> tokens/s
+      </span>
+      <span>first token {formatNumber(stats.ttftMs)} ms</span>
+      <span>{stats.tokens} tokens</span>
+      <span>{formatNumber(stats.totalMs / 1000, 2)} s</span>
+    </div>
+  );
 }
 
 export function Playground() {
@@ -30,9 +41,14 @@ export function Playground() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const controller = useRef<AbortController | null>(null);
+  const end = useRef<HTMLDivElement>(null);
 
-  const send = async () => {
-    const content = draft.trim();
+  useEffect(() => {
+    if (turns.length) end.current?.scrollIntoView({ block: "end" });
+  }, [turns]);
+
+  const send = async (text: string) => {
+    const content = text.trim();
     if (!content || busy) return;
     const history: Turn[] = [...turns, { role: "user", content }];
     setTurns([...history, { role: "assistant", content: "" }]);
@@ -44,17 +60,14 @@ export function Playground() {
     const update = (change: (last: Turn) => Turn) =>
       setTurns((all) => [...all.slice(0, -1), change(all[all.length - 1] as Turn)]);
     try {
-      const messages = [
-        SYSTEM,
-        ...history.map(({ role, content: text }) => ({ role, content: text })),
-      ];
+      const messages = [SYSTEM, ...history.map(({ role, content: c }) => ({ role, content: c }))];
       const stats = await streamChat(
         messages,
-        (text, kind) =>
+        (piece, kind) =>
           update((last) =>
             kind === "reasoning"
-              ? { ...last, reasoning: (last.reasoning ?? "") + text }
-              : { ...last, content: last.content + text },
+              ? { ...last, reasoning: (last.reasoning ?? "") + piece }
+              : { ...last, content: last.content + piece },
           ),
         controller.current.signal,
       );
@@ -69,70 +82,83 @@ export function Playground() {
 
   return (
     <div className="page">
-      <div className="page-header">
+      <div className="page-head">
+        <span className="eyebrow">Nemotron 3 Nano 4B · streamed</span>
         <h1>Playground</h1>
-        <p>
-          Chat with the served model through the gateway. Each reply shows its time to first token
-          and decode speed as measured in this browser, including network and queueing time.
-        </p>
       </div>
 
-      <section className="card" aria-label="Conversation">
-        <div className="chat" aria-live="polite">
-          {turns.length === 0 && (
-            <p className="muted small">Ask something short; replies stream token by token.</p>
-          )}
-          {turns.map((turn, i) => (
-            <div key={i} className={`message message-${turn.role}`}>
-              {turn.reasoning && (
-                <details className="reasoning" open={!turn.content}>
-                  <summary>Reasoning</summary>
-                  {turn.reasoning}
-                </details>
-              )}
-              {turn.content || (busy && i === turns.length - 1 && !turn.reasoning ? "..." : "")}
-              {turn.stats && <div className="message-meta">{describe(turn.stats)}</div>}
+      <section className="card chat" aria-label="Conversation">
+        <div className="messages" aria-live="polite">
+          {turns.length === 0 ? (
+            <div className="empty">
+              <span className="label">Try one</span>
+              <div className="suggestions">
+                {SUGGESTIONS.map((s) => (
+                  <button key={s} type="button" className="suggestion" onClick={() => void send(s)}>
+                    {s}
+                  </button>
+                ))}
+              </div>
             </div>
-          ))}
+          ) : (
+            turns.map((turn, i) => {
+              const streaming = busy && i === turns.length - 1;
+              return (
+                <div key={i} className={`message message-${turn.role}`}>
+                  {turn.reasoning && (
+                    <details className="reasoning" open={!turn.content}>
+                      <summary>Reasoning</summary>
+                      {turn.reasoning}
+                    </details>
+                  )}
+                  {turn.content}
+                  {streaming && <span className="cursor" aria-hidden="true" />}
+                  {turn.stats && <Meta stats={turn.stats} />}
+                </div>
+              );
+            })
+          )}
+          <div ref={end} />
         </div>
         {error && (
-          <div className="notice" role="alert">
-            {error}
+          <div className="notice" role="alert" style={{ margin: "0 12px 12px" }}>
+            <span className="dot dot-off" /> {error}
           </div>
         )}
         <form
           className="composer"
           onSubmit={(e) => {
             e.preventDefault();
-            void send();
+            void send(draft);
           }}
         >
-          <label className="skip-link" htmlFor="prompt">
+          <label className="visually-hidden" htmlFor="prompt">
             Message
           </label>
           <textarea
             id="prompt"
+            rows={1}
             value={draft}
             placeholder="Message the model"
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
-                void send();
+                void send(draft);
               }
             }}
           />
           {busy ? (
             <button
               type="button"
-              className="button button-quiet"
+              className="button button-ghost"
               onClick={() => controller.current?.abort()}
             >
               Stop
             </button>
           ) : (
-            <button type="submit" className="button" disabled={!draft.trim()}>
-              Send
+            <button type="submit" className="button" disabled={!draft.trim()} aria-label="Send">
+              <Arrow />
             </button>
           )}
         </form>

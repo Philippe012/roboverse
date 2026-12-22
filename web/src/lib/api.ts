@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+
 export interface Telemetry {
   gpu: string;
   utilization_pct: number;
@@ -87,4 +89,19 @@ export async function streamChat(
     totalMs: end - start,
     tokens: usageTokens || tokens,
   };
+}
+
+/** Whether the gateway answers its health check, polled every ten seconds. */
+export function useGatewayOnline(): boolean {
+  const [online, setOnline] = useState(false);
+  useEffect(() => {
+    const check = () =>
+      fetch("/health")
+        .then((r) => setOnline(r.ok))
+        .catch(() => setOnline(false));
+    void check();
+    const timer = setInterval(() => void check(), 10_000);
+    return () => clearInterval(timer);
+  }, []);
+  return online;
 }

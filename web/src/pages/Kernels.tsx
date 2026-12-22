@@ -1,46 +1,42 @@
 import { useState } from "react";
 
 import { type Bar, BarChart } from "../components/BarChart";
+import { Segmented } from "../components/Segmented";
 import { CheckBadge } from "../components/Stat";
 import { formatNumber, type KernelResult, kernelResults, tritonFile } from "../lib/results";
 
 type KernelInfo = [key: string, title: string, description: string];
 
-const FP32: KernelInfo = [
-  "gemm_fp32",
-  "FP32 GEMM",
-  "Square matrix multiply, N x N. Compared with cublasSgemm.",
-];
+const FP32: KernelInfo = ["gemm_fp32", "FP32 GEMM", "N × N matrix multiply"];
 const KERNELS: KernelInfo[] = [
   FP32,
-  ["gemm_fp16", "FP16 GEMM", "Tensor Cores with FP32 accumulation. Compared with cublasGemmEx."],
-  ["gemv_int4", "INT4 GEMV", "Weight-only quantized matrix-vector product, N x N weights."],
-  ["softmax", "Softmax", "Row softmax over 2^24 elements; N is the row length."],
-  ["rmsnorm", "RMSNorm", "Row RMSNorm, alone and fused with the residual add."],
-  [
-    "attention",
-    "Attention",
-    "Causal attention forward, head dimension 64; N is the sequence length.",
-  ],
+  ["gemm_fp16", "FP16 GEMM", "Tensor Cores, FP32 accumulate"],
+  ["gemv_int4", "INT4 GEMV", "Quantized matrix-vector, N × N weights"],
+  ["softmax", "Softmax", "2²⁴ elements, rows of N"],
+  ["rmsnorm", "RMSNorm", "2²⁴ elements, rows of N"],
+  ["attention", "Attention", "Causal, head dimension 64, sequence N"],
 ];
 
-const REFERENCES = new Set(["cublas", "cutlass", "torch"]);
+const REFERENCES = new Set(["cublas", "cutlass", "torch", "llama_cpp_q4_0"]);
 
 type View = "Chart" | "Table";
 const VIEWS: View[] = ["Chart", "Table"];
 
 function toBar(r: KernelResult): Bar {
+  const peak = `${formatNumber(r.percent_of_peak, 1)}% of peak`;
   return {
     label: r.variant,
     value: r.throughput,
     display: `${formatNumber(r.throughput)} ${r.unit}`,
+    note:
+      r.percent_of_cublas === null ? peak : `${formatNumber(r.percent_of_cublas, 1)}% of cuBLAS`,
     reference: REFERENCES.has(r.variant),
     details: [
       ["Time", `${formatNumber(r.ms, 3)} ms`],
-      ["% of peak", `${formatNumber(r.percent_of_peak, 1)}%`],
+      ["Of peak", `${formatNumber(r.percent_of_peak, 1)}%`],
       [
-        "% of cuBLAS",
-        r.percent_of_cublas === null ? "-" : `${formatNumber(r.percent_of_cublas, 1)}%`,
+        "Of cuBLAS",
+        r.percent_of_cublas === null ? "—" : `${formatNumber(r.percent_of_cublas, 1)}%`,
       ],
       ["Check", r.check],
     ],
@@ -56,8 +52,8 @@ function ResultsTable({ rows }: { rows: KernelResult[] }) {
             <th>Variant</th>
             <th className="num">Time (ms)</th>
             <th className="num">Throughput</th>
-            <th className="num">% of peak</th>
-            <th className="num">% of cuBLAS</th>
+            <th className="num">% peak</th>
+            <th className="num">% cuBLAS</th>
             <th>Check</th>
           </tr>
         </thead>
@@ -71,7 +67,7 @@ function ResultsTable({ rows }: { rows: KernelResult[] }) {
               </td>
               <td className="num">{formatNumber(r.percent_of_peak, 1)}</td>
               <td className="num">
-                {r.percent_of_cublas === null ? "-" : formatNumber(r.percent_of_cublas, 1)}
+                {r.percent_of_cublas === null ? "—" : formatNumber(r.percent_of_cublas, 1)}
               </td>
               <td>
                 <CheckBadge check={r.check} />
@@ -84,40 +80,11 @@ function ResultsTable({ rows }: { rows: KernelResult[] }) {
   );
 }
 
-function Segmented<T extends string | number>({
-  label,
-  options,
-  value,
-  onChange,
-  format = String,
-}: {
-  label: string;
-  options: T[];
-  value: T;
-  onChange: (value: T) => void;
-  format?: (value: T) => string;
-}) {
-  return (
-    <div className="segmented" role="group" aria-label={label}>
-      {options.map((option) => (
-        <button
-          key={option}
-          type="button"
-          aria-pressed={option === value}
-          onClick={() => onChange(option)}
-        >
-          {format(option)}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function KernelSection({ results, title }: { results: KernelResult[]; title: string }) {
+function KernelResults({ results, title }: { results: KernelResult[]; title: string }) {
   const sizes = [...new Set(results.map((r) => r.size))].sort((a, b) => a - b);
   const [size, setSize] = useState(sizes.at(-1) ?? 0);
   const [view, setView] = useState<View>("Chart");
-  const rows = results.filter((r) => r.size === (sizes.includes(size) ? size : sizes.at(-1)));
+  const rows = results.filter((r) => r.size === size);
 
   return (
     <>
@@ -127,16 +94,29 @@ function KernelSection({ results, title }: { results: KernelResult[]; title: str
           options={sizes}
           value={size}
           onChange={setSize}
-          format={(n) => `N=${n}`}
+          format={(n) => `N = ${formatNumber(n)}`}
         />
         <Segmented label="View" options={VIEWS} value={view} onChange={setView} />
       </div>
       {view === "Chart" ? (
-        <BarChart bars={rows.map(toBar)} caption={`${title} throughput by variant`} />
+        <BarChart key={size} bars={rows.map(toBar)} caption={`${title} throughput by variant`} />
       ) : (
         <ResultsTable rows={rows} />
       )}
     </>
+  );
+}
+
+function Legend() {
+  return (
+    <div className="legend">
+      <span>
+        <i /> Roboverse
+      </span>
+      <span>
+        <i className="is-reference" /> Reference library
+      </span>
+    </div>
   );
 }
 
@@ -148,12 +128,9 @@ export function Kernels() {
 
   return (
     <div className="page">
-      <div className="page-header">
+      <div className="page-head">
+        <span className="eyebrow">Measured, then verified</span>
         <h1>Kernels</h1>
-        <p>
-          Every variant, from the first naive version to the fastest, with the vendor library beside
-          it in gray. Hover or focus a bar for timing, efficiency and the correctness result.
-        </p>
       </div>
 
       <Segmented
@@ -165,24 +142,25 @@ export function Kernels() {
       />
 
       <section className="card" aria-labelledby="kernel-title">
-        <div className="card-header">
-          <h2 id="kernel-title">{title}</h2>
-          <p>{description}</p>
+        <div className="card-head">
+          <div>
+            <h2 id="kernel-title">{title}</h2>
+            <p className="muted small">{description}</p>
+          </div>
+          <Legend />
         </div>
-        {results.length ? (
-          <KernelSection key={kernel} results={results} title={title} />
-        ) : (
-          <p className="muted">No measured results yet.</p>
-        )}
+        <KernelResults key={kernel} results={results} title={title} />
       </section>
 
       {triton.length > 0 && (
         <section className="card" aria-labelledby="triton-title">
-          <div className="card-header">
-            <h2 id="triton-title">CUDA and Triton</h2>
-            <p>The same operation written in CUDA C++, in Triton, and in PyTorch or cuBLAS.</p>
+          <div className="card-head">
+            <div>
+              <h2 id="triton-title">CUDA vs Triton</h2>
+              <p className="muted small">Same operation in CUDA C++, Triton and PyTorch</p>
+            </div>
           </div>
-          <KernelSection key={`triton-${kernel}`} results={triton} title={`${title}, Triton`} />
+          <KernelResults key={`triton-${kernel}`} results={triton} title={`${title} Triton`} />
         </section>
       )}
     </div>

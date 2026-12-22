@@ -2,7 +2,7 @@
   "uid": "roboverse",
   "title": "Roboverse",
   "schemaVersion": 41,
-  "version": 1,
+  "version": 2,
   "refresh": "5s",
   "time": {
     "from": "now-15m",
@@ -28,7 +28,13 @@
           "unit": "percent",
           "custom": {
             "lineWidth": 2,
-            "fillOpacity": 0
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "showPoints": "never"
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#ffc21a"
           }
         },
         "overrides": []
@@ -73,7 +79,13 @@
           "unit": "mbytes",
           "custom": {
             "lineWidth": 2,
-            "fillOpacity": 0
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "showPoints": "never"
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#ffc21a"
           }
         },
         "overrides": []
@@ -118,7 +130,13 @@
           "unit": "celsius",
           "custom": {
             "lineWidth": 2,
-            "fillOpacity": 0
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "showPoints": "never"
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#ffc21a"
           }
         },
         "overrides": []
@@ -163,7 +181,13 @@
           "unit": "none",
           "custom": {
             "lineWidth": 2,
-            "fillOpacity": 0
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "showPoints": "never"
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#ffc21a"
           }
         },
         "overrides": []
@@ -208,7 +232,9 @@
           "unit": "reqps",
           "custom": {
             "lineWidth": 2,
-            "fillOpacity": 0
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "showPoints": "never"
           }
         },
         "overrides": []
@@ -253,7 +279,9 @@
           "unit": "s",
           "custom": {
             "lineWidth": 2,
-            "fillOpacity": 0
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "showPoints": "never"
           }
         },
         "overrides": []
@@ -307,7 +335,13 @@
           "unit": "s",
           "custom": {
             "lineWidth": 2,
-            "fillOpacity": 0
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "showPoints": "never"
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#ffc21a"
           }
         },
         "overrides": []
@@ -352,7 +386,13 @@
           "unit": "none",
           "custom": {
             "lineWidth": 2,
-            "fillOpacity": 0
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "showPoints": "never"
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#ffc21a"
           }
         },
         "overrides": []
@@ -397,7 +437,9 @@
           "unit": "none",
           "custom": {
             "lineWidth": 2,
-            "fillOpacity": 0
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "showPoints": "never"
           }
         },
         "overrides": []
@@ -451,7 +493,13 @@
           "unit": "none",
           "custom": {
             "lineWidth": 2,
-            "fillOpacity": 0
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "showPoints": "never"
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#ffc21a"
           }
         },
         "overrides": []

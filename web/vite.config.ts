@@ -7,6 +7,6 @@ export default defineConfig({
   plugins: [react()],
   server: {
     fs: { allow: [".."] },
-    proxy: { "/api": gateway, "/v1": gateway },
+    proxy: { "/api": gateway, "/v1": gateway, "/health": gateway },
   },
 });

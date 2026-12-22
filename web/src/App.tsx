@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 
+import { Bolt, Moon, Sun } from "./components/Icons";
+import { useGatewayOnline } from "./lib/api";
 import { latestKernelFile } from "./lib/results";
 import { Kernels } from "./pages/Kernels";
 import { LiveGpu } from "./pages/LiveGpu";
@@ -22,15 +24,15 @@ function currentPath(): string {
 }
 
 function initialTheme(): Theme {
-  const saved = localStorage.getItem("theme");
-  if (saved === "light" || saved === "dark") return saved;
-  return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  return localStorage.getItem("theme") === "light" ? "light" : "dark";
 }
 
 export function App() {
   const [path, setPath] = useState(currentPath);
   const [theme, setTheme] = useState<Theme>(initialTheme);
+  const online = useGatewayOnline();
   const page = PAGES.find((p) => p.path === path) ?? PAGES[0];
+  const gpu = latestKernelFile?.environment.gpu.replace("NVIDIA GeForce ", "");
 
   useEffect(() => {
     const onHash = () => setPath(currentPath());
@@ -45,13 +47,11 @@ export function App() {
 
   useEffect(() => {
     document.title = `${page.title} · Roboverse`;
-    document.getElementById("main")?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
   }, [page]);
 
-  const env = latestKernelFile?.environment;
-
   return (
-    <div className="shell">
+    <>
       <a
         className="skip-link"
         href="#main"
@@ -62,43 +62,46 @@ export function App() {
       >
         Skip to content
       </a>
-      <header className="sidebar">
-        <a className="brand" href="#/overview">
-          <img src="/favicon.svg" width="24" height="24" alt="" />
-          Roboverse
-        </a>
-        <nav className="nav" aria-label="Main">
-          {PAGES.map((p) => (
-            <a
-              key={p.path}
-              href={`#/${p.path}`}
-              aria-current={p.path === page.path ? "page" : undefined}
-            >
-              {p.title}
-            </a>
-          ))}
-        </nav>
-        <div className="sidebar-footer">
-          {env && (
-            <span className="env">
-              {env.gpu.replace("NVIDIA GeForce ", "")}
-              <br />
-              Driver {env.driver} · CUDA {env.cuda}
+      <header className="header">
+        <div className="header-inner">
+          <a className="brand" href="#/overview">
+            <span className="brand-mark">
+              <Bolt size={17} />
             </span>
-          )}
-          <button
-            type="button"
-            className="button button-quiet"
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-          >
-            {theme === "dark" ? "Light theme" : "Dark theme"}
-          </button>
+            Roboverse
+          </a>
+          <nav className="nav" aria-label="Main">
+            {PAGES.map((p) => (
+              <a
+                key={p.path}
+                href={`#/${p.path}`}
+                aria-current={p.path === page.path ? "page" : undefined}
+              >
+                {p.title}
+              </a>
+            ))}
+          </nav>
+          <div className="header-end">
+            {gpu && (
+              <span className="chip chip-env" title={online ? "Gateway online" : "Gateway offline"}>
+                <span className={online ? "dot" : "dot dot-off"} />
+                {gpu}
+              </span>
+            )}
+            <button
+              type="button"
+              className="icon-button"
+              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+            >
+              {theme === "dark" ? <Sun /> : <Moon />}
+            </button>
+          </div>
         </div>
       </header>
       <main id="main" className="main" tabIndex={-1}>
-        {page.render()}
+        <div key={page.path}>{page.render()}</div>
       </main>
-    </div>
+    </>
   );
 }

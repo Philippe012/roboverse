@@ -33,26 +33,27 @@ export function WebGpu() {
 
   return (
     <div className="page">
-      <div className="page-header">
+      <div className="page-head">
+        <span className="eyebrow">WGSL · runs on your GPU</span>
         <h1>WebGPU</h1>
-        <p>
-          A tiled FP32 matrix multiply written in WGSL and run by this browser on your GPU. Each
-          thread computes a 4 x 4 block from a 64 x 64 tile in workgroup memory. Results are checked
-          against a double-precision product computed in JavaScript.
+        <p className="lead">
+          A tiled FP32 matrix multiply in your browser, checked against a float64 CPU result.
         </p>
       </div>
 
       <section className="card" aria-labelledby="webgpu-run">
-        <div className="card-header">
-          <h2 id="webgpu-run">Benchmark</h2>
+        <div className="card-head">
+          <div>
+            <h2 id="webgpu-run">Benchmark</h2>
+            <p className="muted small">{adapter ? `Adapter: ${adapter}` : "N = 256 to 2048"}</p>
+          </div>
           <button type="button" className="button" onClick={() => void run()} disabled={running}>
-            {running ? "Running" : "Run benchmark"}
+            {running ? "Running…" : "Run benchmark"}
           </button>
         </div>
-        {adapter && <p className="small muted">Adapter: {adapter}</p>}
         {error && (
           <div className="notice" role="alert">
-            {error} WebGPU works in current Chrome and Edge on Windows, macOS and Android.
+            <span className="dot dot-off" /> {error} Use a current Chrome or Edge.
           </div>
         )}
         {runs.length > 0 && (
@@ -72,7 +73,9 @@ export function WebGpu() {
                   <tr key={r.n}>
                     <td className="num">{r.n}</td>
                     <td className="num">{formatNumber(r.medianMs, 3)}</td>
-                    <td className="num">{formatNumber(r.gflops)}</td>
+                    <td className="num">
+                      <b>{formatNumber(r.gflops)}</b>
+                    </td>
                     <td className="num">{r.maxError.toExponential(2)}</td>
                     <td>
                       <CheckBadge check={r.passed ? "PASS" : "FAIL"} />
@@ -83,11 +86,6 @@ export function WebGpu() {
             </table>
           </div>
         )}
-        <p className="small muted">
-          Times are wall-clock per dispatch, the median of five batches of ten, so they include
-          browser scheduling overhead. Matrices up to 512 are checked entry by entry; larger ones at
-          512 sampled positions.
-        </p>
       </section>
     </div>
   );

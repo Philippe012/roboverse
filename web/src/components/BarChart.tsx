@@ -4,6 +4,7 @@ export interface Bar {
   label: string;
   value: number;
   display: string;
+  note: string;
   reference?: boolean;
   details: [string, string][];
 }
@@ -18,8 +19,8 @@ export function BarChart({ bars, caption }: Props) {
   const max = Math.max(...bars.map((b) => b.value), 1e-9);
 
   return (
-    <figure className="bars" aria-label={caption} style={{ margin: 0 }}>
-      {bars.map((bar) => (
+    <figure className="bars" aria-label={caption}>
+      {bars.map((bar, i) => (
         <div
           key={bar.label}
           className="bar-row"
@@ -29,24 +30,27 @@ export function BarChart({ bars, caption }: Props) {
           onFocus={() => setActive(bar.label)}
           onBlur={() => setActive(null)}
         >
-          <span className="bar-label mono">{bar.label}</span>
+          <span className="bar-label">{bar.label}</span>
           <div className="bar-track">
             <div
               className={bar.reference ? "bar-fill is-reference" : "bar-fill"}
-              style={{ width: `${(100 * bar.value) / max}%` }}
+              style={{ width: `${(100 * bar.value) / max}%`, animationDelay: `${i * 45}ms` }}
             />
-            {active === bar.label && (
-              <div className="bar-tooltip" role="tooltip">
-                {bar.details.map(([key, value]) => (
-                  <div className="tooltip-row" key={key}>
-                    <span className="muted">{key}</span>
-                    <span>{value}</span>
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
-          <span className="bar-value">{bar.display}</span>
+          <span className="bar-value">
+            {bar.display}
+            <small>{bar.note}</small>
+          </span>
+          {active === bar.label && (
+            <div className="tooltip" role="tooltip">
+              {bar.details.map(([key, value]) => (
+                <div className="tooltip-row" key={key}>
+                  <span className="muted">{key}</span>
+                  <span>{value}</span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       ))}
     </figure>

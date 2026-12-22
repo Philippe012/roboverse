@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 
 import { LineChart, type Point } from "../components/LineChart";
-import { Stat } from "../components/Stat";
 import { fetchTelemetry, type Telemetry } from "../lib/api";
 import { formatNumber } from "../lib/results";
 
@@ -64,53 +63,51 @@ export function LiveGpu() {
 
   return (
     <div className="page">
-      <div className="page-header">
+      <div className="page-head">
+        <span className="eyebrow">NVML · every second</span>
         <h1>Live GPU</h1>
-        <p>
-          Telemetry read through NVML by the gateway once per second, with the scheduler state that
-          decides whether a new request is admitted.
-        </p>
       </div>
 
       {error && (
         <div className="notice" role="status">
-          The gateway is not reachable ({error}). Start it with{" "}
-          <code>docker compose -f deploy/compose.yaml up</code> or{" "}
-          <code>python -m serving.gateway</code>.
+          <span className="dot dot-off" />
+          Gateway offline. Start the stack with{" "}
+          <code>docker compose -f deploy/compose.yaml up -d</code>
         </div>
       )}
 
       {latest && (
         <>
-          <section className="grid" aria-label="Current values">
-            <Stat label="Utilization" value={formatNumber(latest.utilization_pct)} unit="%" />
-            <Stat
+          <section className="stats" aria-label="Current values">
+            <Tile label="Utilization" value={formatNumber(latest.utilization_pct)} unit="%" />
+            <Tile
               label="VRAM"
               value={formatNumber(latest.memory_used_mib)}
               unit={`/ ${formatNumber(latest.memory_total_mib)} MiB`}
             />
-            <Stat
+            <Tile
               label="Requests"
-              value={`${latest.scheduler.active} / ${latest.scheduler.max_concurrency}`}
+              value={`${latest.scheduler.active}/${latest.scheduler.max_concurrency}`}
               unit="active"
-              note={`${latest.scheduler.queued} queued, ${latest.scheduler.rejected_total} rejected since start`}
+              note={`${latest.scheduler.queued} queued · ${latest.scheduler.rejected_total} rejected`}
             />
-            <Stat
-              label="Clocks"
+            <Tile
+              label="SM clock"
               value={formatNumber(latest.sm_clock_mhz)}
               unit="MHz"
               note={`Memory ${formatNumber(latest.memory_clock_mhz)} MHz`}
             />
           </section>
 
-          <section className="grid-wide" aria-label="History">
+          <section className="grid-2" aria-label="History">
             {charts.map((chart) => (
               <div className="card" key={chart.label}>
-                <div className="card-header">
-                  <h2>{chart.label}</h2>
-                  <p>
-                    {formatNumber(chart.points.at(-1)?.value ?? 0)} {chart.unit}
-                  </p>
+                <div className="card-head">
+                  <span className="label">{chart.label}</span>
+                  <span className="metric">
+                    {formatNumber(chart.points.at(-1)?.value ?? 0)}
+                    <span className="stat-unit">{chart.unit}</span>
+                  </span>
                 </div>
                 <LineChart
                   points={chart.points}
@@ -124,6 +121,29 @@ export function LiveGpu() {
           </section>
         </>
       )}
+    </div>
+  );
+}
+
+function Tile({
+  label,
+  value,
+  unit,
+  note,
+}: {
+  label: string;
+  value: string;
+  unit: string;
+  note?: string;
+}) {
+  return (
+    <div className="stat">
+      <span className="label">{label}</span>
+      <span className="stat-value">
+        {value}
+        <span className="stat-unit">{unit}</span>
+      </span>
+      {note && <span className="stat-note">{note}</span>}
     </div>
   );
 }

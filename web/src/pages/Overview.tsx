@@ -1,44 +1,15 @@
+import { Arrow } from "../components/Icons";
 import { Stat } from "../components/Stat";
 import { find, formatNumber, kernelResults, latestKernelFile, servingFile } from "../lib/results";
 
-const LAYERS = [
-  {
-    name: "Applications",
-    note: "what users touch",
-    items: [
-      ["Web dashboard", "web/"],
-      ["Agent and MCP tools", "agent/"],
-      ["OpenAI-compatible clients", "/v1/chat/completions"],
-    ],
-  },
-  {
-    name: "Roboverse engine",
-    note: "kernels and serving",
-    items: [
-      ["CUDA kernels", "kernels/"],
-      ["PyTorch and Triton ops", "python/roboverse/"],
-      ["llama.cpp server", "serving/"],
-    ],
-  },
-  {
-    name: "Resource manager",
-    note: "admission and limits",
-    items: [
-      ["VRAM-aware scheduler", "serving/gateway/"],
-      ["GPU telemetry", "NVML exporter"],
-      ["Metrics", "Prometheus, Grafana"],
-    ],
-  },
-  {
-    name: "Infrastructure",
-    note: "where it runs",
-    items: [
-      ["RTX 3050 Ti Laptop", "sm_86, 4 GB"],
-      ["WSL2 and Docker", "deploy/"],
-      ["Rented GPUs", "cloud/, distributed/"],
-    ],
-  },
+const LAYERS: [string, string[]][] = [
+  ["Applications", ["Dashboard", "Agent with MCP tools", "OpenAI-compatible API"]],
+  ["Engine", ["CUDA kernels", "PyTorch and Triton ops", "llama.cpp"]],
+  ["Resource manager", ["VRAM-aware scheduler", "NVML telemetry", "Prometheus and Grafana"]],
+  ["Infrastructure", ["RTX 3050 Ti, 4 GB", "WSL2 and Docker", "Cloud GPUs"]],
 ];
+
+const CLIMB = ["naive", "tiled", "regtile_1d", "regtile_2d", "vectorized", "async"];
 
 function bestCustom(kernel: string, size: number) {
   return kernelResults
@@ -51,79 +22,116 @@ export function Overview() {
   const fp32 = bestCustom("gemm_fp32", 4096);
   const fp16 = find("gemm_fp16", "tensor_core", 4096);
   const gemv = bestCustom("gemv_int4", 8192);
-  const passed = kernelResults.filter((r) => r.check === "PASS").length;
   const env = latestKernelFile?.environment;
+  const passed = kernelResults.filter((r) => r.check === "PASS").length;
+  const climb = CLIMB.map((variant) => find("gemm_fp32", variant, 4096)).filter(
+    (r) => r !== undefined,
+  );
 
   return (
     <div className="page">
-      <div className="page-header">
-        <h1>Roboverse</h1>
-        <p>
-          GPU kernels for LLM inference, written in CUDA, measured against cuBLAS and the hardware
-          limits of a 4 GB laptop GPU, and used to serve a real model behind an OpenAI-compatible
-          gateway.
-        </p>
-      </div>
+      <section className="hero">
+        <div className="streaks" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+          <i />
+        </div>
+        <div className="hero-copy">
+          <span className="eyebrow">CUDA · LLM inference · 4 GB laptop GPU</span>
+          <h1>
+            Kernels at the
+            <br />
+            <span>speed of the hardware.</span>
+          </h1>
+          <p className="lead">
+            Hand-written GPU kernels, measured against cuBLAS and the hardware limit, serving a real
+            model.
+          </p>
+          <div className="actions">
+            <a className="button" href="#/kernels">
+              Explore kernels <Arrow />
+            </a>
+            <a className="button button-ghost" href="#/playground">
+              Try the model
+            </a>
+          </div>
+        </div>
+        {climb.length > 0 && (
+          <figure className="climb" aria-label="FP32 GEMM progress at N = 4096">
+            <div className="climb-head">
+              <span className="label">FP32 GEMM, N = 4096</span>
+              <span className="label">% of cuBLAS</span>
+            </div>
+            {climb.map((r, i) => (
+              <div className="climb-row" key={r.variant}>
+                <span className="mono">{r.variant}</span>
+                <div className="bar-track">
+                  <div
+                    className="bar-fill"
+                    style={{
+                      width: `${Math.min(100, r.percent_of_cublas ?? 0)}%`,
+                      animationDelay: `${150 + i * 90}ms`,
+                    }}
+                  />
+                </div>
+                <b>{formatNumber(r.percent_of_cublas ?? 0)}%</b>
+              </div>
+            ))}
+          </figure>
+        )}
+      </section>
 
-      <section className="grid" aria-label="Headline results">
-        {fp32 && (
-          <Stat
-            label="FP32 GEMM, N=4096"
-            value={formatNumber(fp32.percent_of_cublas ?? 0, 1)}
-            unit="% of cuBLAS"
-            note={`${fp32.variant}: ${formatNumber(fp32.throughput)} GFLOP/s`}
-          />
-        )}
-        {fp16 && (
-          <Stat
-            label="FP16 Tensor Core GEMM"
-            value={formatNumber(fp16.throughput / 1000, 1)}
-            unit="TFLOP/s"
-            note={`${formatNumber(fp16.percent_of_cublas ?? 0, 1)}% of cublasGemmEx`}
-          />
-        )}
-        {gemv && (
-          <Stat
-            label="INT4 GEMV, 8192 x 8192"
-            value={formatNumber(gemv.percent_of_peak, 1)}
-            unit="% of DRAM peak"
-            note={`${formatNumber(gemv.throughput)} GB/s, ${gemv.variant}`}
-          />
-        )}
+      <section className="stats" aria-label="Headline results">
         <Stat
-          label="Model decode speed"
-          value={servingFile ? formatNumber(servingFile.decode_tokens_per_s, 1) : "Not measured"}
-          unit={servingFile ? "tokens/s" : undefined}
-          note={servingFile?.model ?? "Run the serving benchmark to fill this in"}
+          label="FP32 GEMM"
+          value={fp32?.percent_of_cublas ?? null}
+          digits={1}
+          unit="% of cuBLAS"
+          note={fp32 && `${formatNumber(fp32.throughput)} GFLOP/s at N=4096`}
+          accent
+        />
+        <Stat
+          label="Tensor Core GEMM"
+          value={fp16 ? fp16.throughput / 1000 : null}
+          digits={1}
+          unit="TFLOP/s"
+          note={fp16 && `${formatNumber(fp16.percent_of_cublas ?? 0, 1)}% of cuBLAS, FP16`}
+        />
+        <Stat
+          label="INT4 GEMV"
+          value={gemv?.percent_of_peak ?? null}
+          digits={1}
+          unit="% of peak"
+          note={gemv && `${formatNumber(gemv.throughput)} GB/s memory bandwidth`}
+        />
+        <Stat
+          label="Model decode"
+          value={servingFile?.decode_tokens_per_s ?? null}
+          digits={1}
+          unit="tokens/s"
+          note={servingFile ? "Nemotron 3 Nano 4B, Q4_K_M" : "Not measured yet"}
         />
       </section>
 
       <section className="card" aria-labelledby="architecture">
-        <div className="card-header">
+        <div className="card-head">
           <h2 id="architecture">Architecture</h2>
-          <p>Requests flow down; measurements flow back up.</p>
+          <span className="label">Requests down, measurements up</span>
         </div>
         <div className="layers">
-          {LAYERS.map((layer, i) => (
-            <div key={layer.name}>
-              {i > 0 && (
-                <div className="layer-arrow" aria-hidden="true">
-                  &#8595;
-                </div>
-              )}
-              <div className="layer">
-                <div className="layer-name">
-                  {layer.name}
-                  <span>{layer.note}</span>
-                </div>
-                <div className="layer-items">
-                  {layer.items.map(([title, where]) => (
-                    <div className="layer-item" key={title}>
-                      {title}
-                      <code>{where}</code>
-                    </div>
-                  ))}
-                </div>
+          {LAYERS.map(([name, items], i) => (
+            <div className="layer" key={name}>
+              <div className="layer-name">
+                <span className="layer-index">0{i + 1}</span>
+                {name}
+              </div>
+              <div className="layer-items">
+                {items.map((item) => (
+                  <span className="layer-item" key={item}>
+                    {item}
+                  </span>
+                ))}
               </div>
             </div>
           ))}
@@ -131,48 +139,24 @@ export function Overview() {
       </section>
 
       {env && (
-        <section className="card" aria-labelledby="method">
-          <h2 id="method">How the numbers are produced</h2>
-          <p className="muted small">
-            Every figure on this site is read from a JSON file in <code>results/</code>, written by
-            the benchmark runner on the machine below. {passed} measured kernel results are loaded,
-            and each passed a correctness check against cuBLAS, PyTorch or a double-precision CPU
-            reference before it was timed.
-          </p>
-          <div className="table-wrap">
-            <table>
-              <tbody>
-                <tr>
-                  <th scope="row">GPU</th>
-                  <td>{env.gpu}</td>
-                </tr>
-                <tr>
-                  <th scope="row">Driver, CUDA</th>
-                  <td>
-                    {env.driver}, {env.cuda}
-                  </td>
-                </tr>
-                <tr>
-                  <th scope="row">Peak FP32 / FP16 Tensor</th>
-                  <td>
-                    {formatNumber(env.peak_fp32_gflops)} /{" "}
-                    {formatNumber(env.peak_fp16_tensor_gflops)} GFLOP/s
-                  </td>
-                </tr>
-                <tr>
-                  <th scope="row">Peak bandwidth</th>
-                  <td>{formatNumber(env.peak_bandwidth_gbs)} GB/s</td>
-                </tr>
-                <tr>
-                  <th scope="row">Latest run</th>
-                  <td>
-                    {env.timestamp.slice(0, 10)}, commit <code>{env.git_commit}</code>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
+        <footer className="env">
+          <span>
+            <b>{passed}</b> results, all checked before timing
+          </span>
+          <span>
+            GPU <b>{env.gpu.replace("NVIDIA GeForce ", "")}</b>
+          </span>
+          <span>
+            Driver <b>{env.driver}</b> · CUDA <b>{env.cuda}</b>
+          </span>
+          <span>
+            Peak <b>{formatNumber(env.peak_fp32_gflops / 1000, 1)} TFLOP/s</b> ·{" "}
+            <b>{formatNumber(env.peak_bandwidth_gbs)} GB/s</b>
+          </span>
+          <span>
+            Measured <b>{env.timestamp.slice(0, 10)}</b>
+          </span>
+        </footer>
       )}
     </div>
   );
