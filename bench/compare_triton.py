@@ -38,6 +38,9 @@ def check(case: Case) -> tuple[float, str]:
 
 
 def gemm_cases(n: int) -> list[Case]:
+    """FP32 variants are checked against float64. FP16 variants are checked against cuBLAS, as
+    in the C++ runner, and cuBLAS against float64 with twice the bound: Ampere Tensor Cores
+    truncate rather than round when they add FP32 partial sums."""
     eps = torch.finfo(torch.float32).eps
     cases = []
     for dtype, kernel, cuda_variant, cuda_op in [
@@ -46,14 +49,20 @@ def gemm_cases(n: int) -> list[Case]:
     ]:
         a = (torch.rand(n, n, device="cuda") * 2 - 1).to(dtype)
         b = (torch.rand(n, n, device="cuda") * 2 - 1).to(dtype)
-        expected = a.double() @ b.double()
+        exact = a.double() @ b.double()
+
+        def cublas(a: torch.Tensor = a, b: torch.Tensor = b) -> torch.Tensor:
+            return torch.mm(a, b, out_dtype=torch.float32)
+
+        tensor_core = dtype == torch.float16
+        reference = cublas() if tensor_core else exact
         ops = {
-            cuda_variant: lambda op=cuda_op, a=a, b=b: op(a, b),
-            "triton": lambda a=a, b=b: triton_ops.matmul(a, b),
-            "cublas": lambda a=a, b=b: torch.mm(a, b, out_dtype=torch.float32),
+            cuda_variant: (lambda op=cuda_op, a=a, b=b: op(a, b), reference, 2 * n * eps),
+            "triton": (lambda a=a, b=b: triton_ops.matmul(a, b), reference, 2 * n * eps),
+            "cublas": (cublas, exact, (4 if tensor_core else 2) * n * eps),
         }
-        for variant, run in ops.items():
-            cases.append(Case(kernel, variant, n, run, expected, 2 * n * eps, 2 * n**3, "GFLOP/s"))
+        for variant, (run, expected, tolerance) in ops.items():
+            cases.append(Case(kernel, variant, n, run, expected, tolerance, 2 * n**3, "GFLOP/s"))
     return cases
 
 
