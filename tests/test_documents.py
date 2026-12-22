@@ -12,6 +12,9 @@ TABLES = [
         "docs/llm_kernels.md",
         ["2026-12-21-all.json", "--kernels", "softmax,rmsnorm,gemv_int4,attention"],
     ),
+    ("docs/triton.md", ["2026-12-22-triton.json"]),
+    ("docs/serving.md", ["2026-12-22-serving.json"]),
+    ("docs/serving.md", ["2026-12-22-gemv-vs-llama.json"]),
 ]
 
 
