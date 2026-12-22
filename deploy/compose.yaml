@@ -25,6 +25,7 @@ services:
       - --ctx-size=8192
       - --parallel=4
       - --flash-attn=on
+      - --cache-ram=1024
       - --metrics
       - --no-webui
 
