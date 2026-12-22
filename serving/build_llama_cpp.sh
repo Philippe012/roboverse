@@ -8,11 +8,11 @@ llama_dir="${LLAMA_DIR:-$HOME/src/llama.cpp-$version}"
 archive="${XDG_CACHE_HOME:-$HOME/.cache}/roboverse/llama.cpp-v$version.tar.gz"
 
 if [[ ! -d "$llama_dir" ]]; then
-  mkdir -p "$(dirname "$archive")" "$(dirname "$llama_dir")"
+  mkdir -p "$(dirname "$archive")" "$llama_dir"
   curl -L -C - --retry 10 -o "$archive" \
     "https://github.com/ggml-org/llama.cpp/archive/refs/tags/v$version.tar.gz"
   echo "$sha256  $archive" | sha256sum -c -
-  tar xzf "$archive" -C "$(dirname "$llama_dir")"
+  tar xzf "$archive" -C "$llama_dir" --strip-components=1
 fi
 
 cmake -S "$llama_dir" -B "$llama_dir/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
